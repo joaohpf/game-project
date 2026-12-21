@@ -2,10 +2,11 @@
 
 1. **Pegue uma issue** do milestone atual (coluna *A fazer*). Atribua a você.
 2. **Crie a branch** com o prefixo certo (`docs/producao/convencoes.md`).
-3. **Trabalhe em pequenos commits.**
-4. **Abra um PR** para `main` usando o template. Ligue a issue com `Closes #N`.
-5. **Teste** pela checklist do PR (abrir o projeto, jogar a cena, testar os ramos).
-6. **Merge** com *Squash and merge*.
+3. **Trave o que vai editar:** cena, arte, áudio ou modelo, com `git lfs lock <arquivo>`. `git lfs locks` mostra o que já está com outra pessoa.
+4. **Trabalhe em pequenos commits**, sempre com os `.meta`.
+5. **Abra um PR** para `main` usando o template. Ligue a issue com `Closes #N`.
+6. **Teste** pela checklist do PR (abrir o projeto, jogar a cena, testar os ramos).
+7. **Merge** com *Squash and merge*. Depois, destrave: `git lfs unlock <arquivo>`.
 
 ## Labels
 
@@ -16,6 +17,6 @@
 | Capítulo | `cap-00-prologo`, `cap-01` … `cap-11`, `interludio` |
 | Estado | `bloqueado`, `precisa-teste` |
 
-## Trabalhando com Claude
+## Trabalhando com IA
 
-O arquivo `CLAUDE.md` na raiz dá contexto do projeto para o Claude (Claude Code ou chat com o repositório). Ao pedir uma cena, cite a issue e o capítulo; o Claude deve seguir `escolhas-e-flags.md` e as convenções.
+`AGENTS.md` na raiz tem as regras para qualquer IA (Claude Code, Codex, OMP, Antigravity); o `CLAUDE.md` só importa ele. Ao pedir uma cena, cite a issue e o capítulo; a IA deve seguir `escolhas-e-flags.md` e as convenções.

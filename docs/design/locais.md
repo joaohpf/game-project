@@ -1,6 +1,6 @@
 # Locais
 
-Cada local é uma cena Godot em `game/scenes/locations/`. Locais reutilizados aparecem em vários capítulos — modele uma vez, varie iluminação/props.
+Cada local é uma cena Unity (`LocXX_Nome.unity`) em `game/Assets/_Game/Scenes/Locations/`, carregada junto com a cena do capítulo. Locais reutilizados aparecem em vários capítulos — modele uma vez, varie iluminação/props.
 
 | ID | Local | Cidade | Capítulos | Variações |
 |---|---|---|---|---|

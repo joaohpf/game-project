@@ -1,0 +1,27 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git * --no-verify*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git * push --force*)",
+      "Bash(git config core.hooksPath*)",
+      "Bash(git config --unset core.hooksPath*)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git * push *)",
+      "Bash(git pull *)",
+      "Bash(git * pull *)",
+      "Bash(git merge *)",
+      "Bash(git * merge *)",
+      "Bash(git reset --hard*)",
+      "Bash(git lfs unlock*)"
+    ]
+  }
+}

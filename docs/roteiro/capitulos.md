@@ -1,6 +1,6 @@
 # Roteiro por capítulo (resumo de produção)
 
-O texto completo, com todas as falas, está em [`historia-completa.pdf`](historia-completa.pdf). Este arquivo quebra cada capítulo em **cenas produzíveis**: local, mecânicas e flags. Cada cena vira uma issue/cena no Godot.
+O texto completo, com todas as falas, está em [`historia-completa.pdf`](historia-completa.pdf). Este arquivo quebra cada capítulo em **cenas produzíveis**: local, mecânicas e flags. Cada cena vira uma issue/cena no Unity.
 
 Legenda: `MEC-xx` = mecânica ([mecanicas.md](../design/mecanicas.md)) · `LOC-xx` = local ([locais.md](../design/locais.md)).
 

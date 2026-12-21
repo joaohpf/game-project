@@ -1,25 +1,65 @@
-# Godot 4
-.godot/
-*.translation
-export_presets.cfg
-export_credentials.cfg
-.import/
+# Unity: gerado pelo Editor (o projeto fica em game/)
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Bb]uild/
+/game/[Bb]uilds/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+/game/[Mm]emoryCaptures/
+/game/[Rr]ecordings/
+/game/[Aa]ssets/Plugins/Editor/JetBrains*
+/game/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/game/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/game/[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# Builds
-build/
-exports/
-*.exe
-*.pck
-*.zip
+# Unity: arquivos de IDE gerados pelo Editor
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+.vs/
+.gradle/
+.consulo/
+ExportedObj/
 
-# Mono/C#
-.mono/
-data_*/
-mono_crash.*.json
+# Unity: builds e relatórios
+*.apk
+*.aab
+*.app
+*.unitypackage
+*.unitypackage.meta
+sysinfo.txt
+mono_crash.*
+crashlytics-build.properties
 
-# Sistema / editores
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Sistema e editores
 .DS_Store
 Thumbs.db
-.vscode/
 .idea/
+.vscode/
 *.tmp
+
+# Configuração local das ferramentas de IA (a compartilhada fica versionada)
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.local.md
+.omp/*.local.*

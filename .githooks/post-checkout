@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git LFS: deixa somente leitura os arquivos traváveis que você não travou.
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "Este repositório usa Git LFS, mas 'git-lfs' não foi encontrado. Instale (https://git-lfs.com) e rode: bash .ferramentas/setup.sh"; exit 2; }
+git lfs post-checkout "$@"

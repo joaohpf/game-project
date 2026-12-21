@@ -1,6 +1,6 @@
 # Direção de arte
 
-> Depende da decisão **D-01** (perspectiva/estilo). Este documento define o que vale para qualquer estilo.
+> Estilo decidido: **HD-2D** (D-01), em Unity/URP. Câmera, import de sprites e Volumes de pós-processamento: [`docs/tecnico/arquitetura.md`](../tecnico/arquitetura.md).
 
 ## Paletas por estado
 

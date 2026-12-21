@@ -1,18 +1,75 @@
-# Normalizar fim de linha
+# Fim de linha: LF em tudo, exceto scripts do Windows
 * text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
-# Assets grandes via Git LFS (ver decisão D-11)
-game/assets/**/*.png filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.psd filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.aseprite filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.blend filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.fbx filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.wav filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.ogg filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.ogv filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.ttf filter=lfs diff=lfs merge=lfs -text
-game/assets/**/*.otf filter=lfs diff=lfs merge=lfs -text
+# Código e diálogo
+*.cs    text diff=csharp
+*.yarn  text
+
+# YAML do Unity (Asset Serialization = Force Text). Ficam no Git normal: dá diff no PR e
+# cenas/prefabs são mesclados com o UnityYAMLMerge (git mergetool; ver .ferramentas/setup.sh).
+*.unity       text
+*.prefab      text
+*.meta        text
+*.asset       text
+*.mat         text
+*.anim        text
+*.controller  text
+*.overrideController text
+*.playable    text
+*.mask        text
+*.physicMaterial text
+*.mixer       text
+*.spriteatlas text
+*.spriteatlasv2 text
+*.preset      text
+*.shadergraph text
+*.shadersubgraph text
+*.inputactions text
+*.asmdef      text
+*.asmref      text
+*.uxml        text
+*.uss         text
+
+# Binários grandes: Git LFS e traváveis (decisões D-11 e D-14).
+# "lockable" deixa o arquivo somente leitura até você rodar `git lfs lock <arquivo>`.
+# Padrões com [xX] para pegar extensão em maiúscula também.
+game/Assets/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text lockable
+# Imagens e texturas
+game/Assets/**/*.[pP][nN][gG]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[jJ][pP][gG]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[jJ][pP][eE][gG] filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[tT][gG][aA]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[tT][iI][fF]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[tT][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[bB][mM][pP]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[gG][iI][fF]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[eE][xX][rR]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[hH][dD][rR]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[pP][sS][dD]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[aA][sS][eE][pP][rR][iI][tT][eE] filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[aA][sS][eE]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[kK][rR][aA]     filter=lfs diff=lfs merge=lfs -text lockable
+# Modelos 3D
+game/Assets/**/*.[fF][bB][xX]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[oO][bB][jJ]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[gG][lL][bB]     filter=lfs diff=lfs merge=lfs -text lockable
+# Áudio
+game/Assets/**/*.[wW][aA][vV]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[oO][gG][gG]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[mM][pP]3        filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[fF][lL][aA][cC] filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[aA][iI][fF]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[aA][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text lockable
+# Vídeo
+game/Assets/**/*.[mM][pP]4        filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[mM][oO][vV]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[wW][eE][bB][mM] filter=lfs diff=lfs merge=lfs -text lockable
+# Fontes
+game/Assets/**/*.[tT][tT][fF]     filter=lfs diff=lfs merge=lfs -text lockable
+game/Assets/**/*.[oO][tT][fF]     filter=lfs diff=lfs merge=lfs -text lockable
+
+# Documentos
 *.pdf binary

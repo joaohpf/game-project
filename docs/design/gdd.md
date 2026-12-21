@@ -16,8 +16,8 @@ Um detetive que não dorme investiga mortes em série numa cidade onde sempre ch
 | Item | Definição |
 |---|---|
 | Gênero | Narrativo / investigação / thriller psicológico |
-| Engine | Godot 4 |
-| Visual | Ver decisão D-01 em `docs/producao/decisoes.md` (HD-2D em teste) |
+| Engine | Unity 6.7 LTS, URP (D-13) |
+| Visual | HD-2D: cenário 3D, personagens em sprite (D-01) |
 | Plataforma | PC (Windows) primeiro |
 | Idioma | Português (BR) |
 | Duração estimada | 5 a 7 horas |
@@ -30,7 +30,7 @@ Um detetive que não dorme investiga mortes em série numa cidade onde sempre ch
 | Prólogo | Santa Aurora | Felicidade, gravidez, quarto do bebê. Única parte com sol e cor. |
 | Ato 1 — O detetive | 1 a 4 + interlúdio | Casos isolados. Ensina mecânicas. Mostra Rui corrupto e Daniel instável. |
 | Ato 2 — O Assassino do Orelhão | 5 a 8 | Mortes em série ligadas aos casos anteriores e ao Hospital Central. |
-| Ato 3 — A verdade | 9 a 11 | Flashback da noite da perda, o vídeo, chantagem e 3 finais. |
+| Ato 3 — A verdade | 9 a 11 | Flashback da noite da perda, o vídeo, chantagem e 3 finais (o Final 3 tem duas saídas: 3a e 3b). |
 
 Detalhe de cada cena: [`docs/roteiro/capitulos.md`](../roteiro/capitulos.md).
 
