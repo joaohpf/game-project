@@ -1,0 +1,25 @@
+# Godot 4
+.godot/
+*.translation
+export_presets.cfg
+export_credentials.cfg
+.import/
+
+# Builds
+build/
+exports/
+*.exe
+*.pck
+*.zip
+
+# Mono/C#
+.mono/
+data_*/
+mono_crash.*.json
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp
