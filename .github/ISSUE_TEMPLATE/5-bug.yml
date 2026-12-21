@@ -1,0 +1,21 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: ["bug"]
+body:
+  - type: input
+    id: onde
+    attributes:
+      label: Onde
+      placeholder: Cap. 2, Cena 4 — seguindo o Matias
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Esperado x aconteceu
+    validations:
+      required: true

@@ -1,0 +1,19 @@
+name: Decisão de design
+description: Uma pergunta que trava a produção
+title: "[D-xx] "
+labels: ["decisao"]
+body:
+  - type: textarea
+    id: pergunta
+    attributes:
+      label: Pergunta
+    validations:
+      required: true
+  - type: textarea
+    id: opcoes
+    attributes:
+      label: Opções e prós/contras
+  - type: textarea
+    id: impacto
+    attributes:
+      label: O que depende disso

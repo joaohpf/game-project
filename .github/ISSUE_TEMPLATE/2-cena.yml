@@ -1,0 +1,34 @@
+name: Cena de capítulo
+description: Montar uma cena do roteiro no Godot
+title: "[Cap XX · Cena YY] "
+labels: ["conteudo"]
+body:
+  - type: input
+    id: ref
+    attributes:
+      label: Capítulo e cena
+      placeholder: Capítulo 1, Cena 3 — A cena do crime
+    validations:
+      required: true
+  - type: input
+    id: local
+    attributes:
+      label: Local (LOC-xx)
+  - type: input
+    id: mecs
+    attributes:
+      label: Mecânicas usadas (MEC-xx)
+  - type: input
+    id: flags
+    attributes:
+      label: Flags lidas/gravadas
+      description: Nomes exatos de docs/design/escolhas-e-flags.md
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ] Falas conferidas com o PDF do roteiro
+        - [ ] Todas as opções de escolha testadas
+        - [ ] Flags gravadas corretamente
+        - [ ] Jogável do começo ao fim

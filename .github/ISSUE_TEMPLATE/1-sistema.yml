@@ -1,0 +1,30 @@
+name: Sistema / mecânica
+description: Implementar ou alterar uma mecânica (MEC-xx)
+title: "[MEC-xx] "
+labels: ["sistema"]
+body:
+  - type: input
+    id: mec
+    attributes:
+      label: ID da mecânica
+      description: Ver docs/design/mecanicas.md
+      placeholder: MEC-07
+  - type: textarea
+    id: regras
+    attributes:
+      label: Regras
+      description: Como deve funcionar (copie/resuma de mecanicas.md)
+    validations:
+      required: true
+  - type: input
+    id: uso
+    attributes:
+      label: Primeiro uso no jogo
+      placeholder: Cap. 1, Cena 3
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ] 
+        - [ ] 

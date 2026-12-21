@@ -1,0 +1,21 @@
+name: Arte / áudio
+description: Criar um asset visual ou sonoro
+labels: []
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo
+      options: [Personagem, Cenário, Prop, UI, Música, Ambiente, SFX]
+    validations:
+      required: true
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que é e onde aparece
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: Referências
