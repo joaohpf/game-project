@@ -35,13 +35,3 @@ Jogo narrativo de investigação feito em **Unity**, com visual **HD-2D** (cená
 | Saber o que fazer agora | [`docs/producao/roadmap.md`](docs/producao/roadmap.md) e as [Issues](../../issues) |
 | Ver o que ainda falta decidir | [`docs/producao/decisoes.md`](docs/producao/decisoes.md) |
 | Contribuir | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-
-## Rodando o projeto
-
-1. Prepare a máquina: Git LFS, Unity 6.7 LTS e `bash .ferramentas/setup.sh` ([onboarding](docs/equipe/onboarding.md)).
-2. Unity Hub → **Add** → pasta `game/`.
-3. Abra `Assets/_Game/Scenes/Boot.unity` e aperte **Play**.
-
-## Autor
-
-João Henrique Porfirio Firmiano · [GitHub](https://github.com/joaohpf) · [LinkedIn](https://linkedin.com/in/joaohpf)
