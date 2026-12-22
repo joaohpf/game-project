@@ -1,0 +1,28 @@
+# Regras de Git para a IA no OMP (aprovação de comandos bash). Complementam os hooks de .githooks/.
+# Push, pull e merge pedem confirmação: a IA só faz quando a pessoa pede (AGENTS.md, regra 2).
+bash:
+  patterns:
+    - match: "git*--no-verify*"
+      approval: deny
+    - match: "git push*--force*"
+      approval: deny
+    - match: "git push -f*"
+      approval: deny
+    - match: "git config*core.hooksPath*"
+      approval: deny
+    - match: "git push*"
+      approval: prompt
+    - match: "git * push*"
+      approval: prompt
+    - match: "git pull*"
+      approval: prompt
+    - match: "git * pull*"
+      approval: prompt
+    - match: "git merge*"
+      approval: prompt
+    - match: "git * merge*"
+      approval: prompt
+    - match: "git reset --hard*"
+      approval: prompt
+    - match: "git lfs unlock*"
+      approval: prompt

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Regra do projeto: proibido commit com coautor (Co-authored-by).
+if grep -qiE '^[[:space:]]*co-authored-by[[:space:]]*:' "$1"; then
+  echo "BLOQUEADO: commit com 'Co-authored-by' é proibido neste projeto." >&2
+  echo "Remova a linha de coautor da mensagem e tente de novo." >&2
+  exit 1
+fi
+exit 0

@@ -1,6 +1,6 @@
 # Escolhas e flags
 
-Fonte única da verdade sobre **o que o jogo precisa lembrar**. Toda flag vive em `GameState` (`game/autoload/game_state.gd`) com o nome exato desta tabela.
+Fonte única da verdade sobre **o que o jogo precisa lembrar**. Toda flag vive no estado da história (`StoryState`, ver [`arquitetura.md`](../tecnico/arquitetura.md)) com o nome exato desta tabela. No Yarn Spinner, a flag é a variável de mesmo nome com `$` (`$cap01_preso`).
 
 Convenção: `capXX_assunto` em `snake_case`. Prólogo = `cap00`, Interlúdio = `int`.
 Tipos: `bool`, `int` (índice da opção, começando em 1) ou `String` (id do personagem).
@@ -78,7 +78,7 @@ Tipos: `bool`, `int` (índice da opção, começando em 1) ou `String` (id do pe
 | `cap06_viu_chamada_marcos` | bool | Abrir histórico do celular | Pista narrativa |
 | `cap06_resposta_aline` | int 1–2 | "Vou" / "Vou tentar" | Fala |
 | `cap06_preso` | String | `brandao` / `everton` / `paulo` / `nenhum` | `paulo`: preso durante o Cap. 7 |
-| `quadro_ligacoes` | Array | Quadro (MEC-14) | Registro livre, não valida |
+| `quadro_ligacoes` | Array | Quadro (MEC-14) | Registro livre, não valida. Só no C#; não existe no Yarn |
 
 ## Capítulo 7 — O terceiro
 

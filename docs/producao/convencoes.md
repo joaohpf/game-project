@@ -10,6 +10,7 @@
 | `art/` | Arte | `art/apartamento-greybox` |
 | `audio/` | Áudio | `audio/chuva-ambiente` |
 | `fix/` | Correção | `fix/save-perde-flag` |
+| `chore/` | Infraestrutura e configuração | `chore/projeto-unity` |
 | `docs/` | Documentação | `docs/flags-cap05` |
 
 ## Commits
@@ -28,38 +29,22 @@ art(loc-04): greybox do açougue
 Tipos: `feat`, `fix`, `docs`, `art`, `audio`, `refactor`, `chore`, `test`.
 Sem linha `Co-Authored-By` nos commits.
 
-## Nomes de arquivos (Godot)
+## Nomes no Unity
 
 | Item | Padrão | Exemplo |
 |---|---|---|
-| Pastas e arquivos | `snake_case` | `cena_do_crime.tscn` |
-| Cenas de capítulo | `capXX_cenaYY_nome.tscn` | `cap01_cena03_acougue.tscn` |
-| Locais | `loc_XX_nome.tscn` | `loc_04_acougue.tscn` |
-| Scripts | mesmo nome da cena | `cap01_cena03_acougue.gd` |
-| Classes (`class_name`) | `PascalCase` | `EvidenceItem` |
-| Sinais | passado, `snake_case` | `evidence_collected` |
+| Pastas em `Assets/` | `PascalCase` | `Scenes/Chapters/Cap01/` |
+| Cenas de capítulo | `CapXX_CenaYY_Nome.unity` | `Cap01_Cena03_Acougue.unity` |
+| Locais | `LocXX_Nome.unity` | `Loc04_Acougue.unity` |
+| Scripts C# | `PascalCase.cs`, mesmo nome da classe (o Unity exige) | `EvidenceInventory.cs` |
+| Namespaces | `Game.<Área>` | `Game.Story`, `Game.Save` |
+| Eventos C# | passado, `PascalCase` | `EvidenceCollected` |
+| Prefabs | `PF_Nome` | `PF_Orelhao` |
+| Materiais, texturas, sprites | `M_`, `T_`, `SPR_` | `M_ChaoMolhado`, `SPR_Daniel_Andando` |
+| Áudio | `AMB_`, `MUS_`, `SFX_`, `VOX_` | `SFX_Algema` |
+| Diálogo (Yarn) | arquivo `CapXX_CenaYY.yarn`; nó `CapXX_CenaYY_Nome` | `Cap01_Cena06_Tonho` |
 | Flags | ver `docs/design/escolhas-e-flags.md` | `cap01_preso` |
-| Provas | `ev_capXX_nome` | `ev_cap01_jaqueta` |
-| Personagens | `chr_nome` | `chr_rui` |
+| Provas (id e asset) | `ev_capXX_nome` | `ev_cap01_jaqueta` |
+| Personagens (id) | `chr_nome` | `chr_rui` |
 
-## Estrutura de `game/`
-
-```
-game/
-├── autoload/        # GameState (flags, save), Events (sinais globais)
-├── scenes/
-│   ├── chapters/    # capXX/ — uma pasta por capítulo
-│   ├── locations/   # loc_XX — cenários reutilizáveis
-│   ├── characters/  # chr_nome
-│   ├── minigames/   # pintar, berço, massagem, QTE...
-│   └── ui/          # HUD, diálogo, celular, provas, quadro
-├── scripts/
-│   ├── systems/     # analise, interrogatorio, furtividade, quadro...
-│   ├── components/  # Interactable, Examinable, Evidence...
-│   └── ui/
-├── data/
-│   ├── dialogue/    # falas por capítulo
-│   ├── evidence/    # definição das provas
-│   └── cases/       # suspeitos, culpado, condições de confissão
-└── assets/
-```
+Árvore de pastas do projeto Unity: [`docs/tecnico/arquitetura.md`](../tecnico/arquitetura.md#pastas).

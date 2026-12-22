@@ -1,0 +1,12 @@
+#!/bin/sh
+# Segredos no commit (Gitleaks). Sem o binário instalado, avisa e segue.
+# Instalação (máquina): https://github.com/gitleaks/gitleaks
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner --log-level warn || {
+    echo "BLOQUEADO: possível segredo no commit. Tire-o do código (use .env, que fica fora do git)." >&2
+    exit 1
+  }
+else
+  echo "AVISO: gitleaks não instalado; commit sem varredura de segredos." >&2
+fi
+exit 0
