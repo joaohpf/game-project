@@ -8,11 +8,11 @@ Uma vez por máquina, para cada pessoa da equipe.
 |---|---|---|
 | Git | Versionamento. No Windows, o Git for Windows já traz o Git LFS e o Git Bash | https://git-scm.com |
 | Git LFS | Arquivos grandes e travas | https://git-lfs.com (Linux: pacote `git-lfs` da distribuição) |
-| Unity Hub e **Unity 6.7 LTS** | Engine. Instale a versão exata de `game/ProjectSettings/ProjectVersion.txt`, com o módulo *Windows Build Support* | https://unity.com/download |
+| Unity Hub e **Unity 6.7 LTS** | Engine. Instale a versão exata de `game/ProjectSettings/ProjectVersion.txt` (hoje **6000.7.1f1**), com o módulo *Windows Build Support (Mono)*, que gera a build do lançamento | https://unity.com/download (Arch Linux: pacote AUR `unityhub`) |
 | IDE C# | Rider, Visual Studio ou VS Code com a extensão Unity | — |
-| Gitleaks | Varredura de segredos no commit (recomendado) | https://github.com/gitleaks/gitleaks |
+| Gitleaks | Varredura de segredos no commit (recomendado) | https://github.com/gitleaks/gitleaks (Arch Linux: pacote `gitleaks`) |
 
-Confira o LFS com `git lfs version`.
+Confira o LFS com `git lfs version`. No Unity Hub, entre com a sua conta Unity e ative a licença *Personal* antes de abrir o projeto. Módulo esquecido: **Installs → ⚙ da versão → Add modules**.
 
 ## 2. Clonar e preparar
 
@@ -28,7 +28,9 @@ No primeiro `git push`, o Git LFS pode sugerir um `git config lfs.<url>.locksver
 
 ## 3. Abrir o projeto
 
-Unity Hub → **Add** → pasta `game/`. A primeira abertura demora: o Unity monta a pasta `Library/`, que não vai para o git.
+Unity Hub → **Add** → pasta `game/`. A primeira abertura demora: o Unity monta a pasta `Library/` (cerca de 1 GB), que não vai para o git.
+
+A cena de entrada é `Assets/_Game/Scenes/Boot.unity`, a única do build por enquanto. Ela ainda está vazia: os sistemas que ela vai carregar ([arquitetura](../tecnico/arquitetura.md#cenas)) não existem.
 
 ## 4. Regras do dia a dia
 
@@ -38,17 +40,14 @@ Unity Hub → **Add** → pasta `game/`. A primeira abertura demora: o Unity mon
 - **Conflito em cena ou prefab:** `git mergetool` abre o UnityYAMLMerge.
 - Issue, branch e PR: [`fluxo-de-trabalho.md`](../producao/fluxo-de-trabalho.md).
 
-## Criar o projeto Unity (uma vez)
+## Como o projeto Unity foi criado
 
-Uma pessoa, uma vez, numa branch `chore/projeto-unity`:
+Feito uma vez, em 2026-12-21 (PR #53), pelo próprio Editor em modo batch. Fica aqui para saber o que é do template e o que é nosso.
 
-1. Unity Hub → **New project** → Unity 6.7 LTS → template **Universal 3D**.
-2. **Project name:** `game`. **Location:** a raiz do clone. A pasta `game/` não pode existir antes.
-3. **Edit → Project Settings:**
-   - *Editor → Asset Serialization → Mode:* **Force Text**.
-   - *Version Control → Mode:* **Visible Meta Files**.
-   - *Player:* Company Name e Product Name ("While I Sleep", provisório: D-04).
-4. Apague os exemplos que o template coloca em `Assets/` e crie pelo Editor as pastas de [`arquitetura.md`](../tecnico/arquitetura.md#pastas).
-5. Package Manager: Input System, Cinemachine, Newtonsoft Json (`com.unity.nuget.newtonsoft-json`) e Yarn Spinner (instalação em https://docs.yarnspinner.dev).
-6. Rode `bash .ferramentas/setup.sh` de novo; agora ele encontra o UnityYAMLMerge.
-7. Commite `game/Assets/`, `game/Packages/` e `game/ProjectSettings/` e abra o PR. O `.gitignore` já deixa `Library/`, `Temp/`, `Logs/` e `UserSettings/` de fora.
+1. Unity 6000.7.1f1, template **Universal 3D** (`com.unity.template.urp-blank`), pasta `game/`.
+2. *Asset Serialization:* **Force Text** e *Version Control:* **Visible Meta Files** (o padrão do Unity 6).
+3. *Player:* Product Name "While I Sleep" (provisório, D-04). Company Name ficou `DefaultCompany` (D-18).
+4. Exemplos do template apagados (SampleScene, Readme, TutorialInfo). Os assets do URP foram movidos para `_Game/Settings/` e as actions do Input System para `_Game/Input/GameControls.inputactions`; mover pelo Editor manteve as referências.
+5. Pastas de [`arquitetura.md`](../tecnico/arquitetura.md#pastas), com um `.gitkeep` nas vazias (sem ele o Git não guarda a pasta e o Unity apaga o `.meta` dela no próximo clone).
+6. `Boot.unity` vazia, assemblies `Game.Runtime`, `Game.Editor` e `Game.Tests.EditMode`.
+7. Pacotes acrescentados: Cinemachine, Newtonsoft Json (`com.unity.nuget.newtonsoft-json`) e Test Framework. Input System e URP vêm do template. **Yarn Spinner ainda não foi instalado** (D-17).

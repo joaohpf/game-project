@@ -13,7 +13,7 @@ Cada fase é um **Milestone** no GitHub. As tarefas estão nas Issues, com label
 
 ## Ordem de trabalho recomendada
 
-1. **Decisões primeiro** (M0). Engine, visual e diálogo já fechados (D-13, D-01, D-03). Falta provar o HD-2D no Unity: câmera, Modo Análise e examinar objeto, no protótipo de 1 rua.
+1. **Decisões primeiro** (M0). Engine, visual e diálogo já fechados (D-13, D-01, D-03) e projeto Unity criado (2026-12-21). Falta provar o HD-2D no Unity: câmera, Modo Análise e examinar objeto, no protótipo de 1 rua.
 2. **Sistemas antes de conteúdo.** Diálogo + escolhas + flags + save precisam existir antes de montar cenas no Unity.
 3. **Cinza antes de arte.** Cada capítulo é montado com blocos (greybox), testado e só depois recebe arte.
 4. **Um capítulo fechado por vez.** Não abrir o Cap. N+1 antes do Cap. N estar jogável de ponta a ponta.

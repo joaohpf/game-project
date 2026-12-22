@@ -34,7 +34,8 @@ Máquina nova: `bash .ferramentas/setup.sh` (guia em `docs/equipe/onboarding.md`
 
 ## Comandos
 
-- **Abrir:** Unity Hub → Add → pasta `game/`.
+- **Abrir:** Unity Hub → Add → pasta `game/`. Cena de entrada: `Assets/_Game/Scenes/Boot.unity`.
+- **Editor pela linha de comando (`<Unity>`):** no Linux, `~/Unity/Hub/Editor/<versão>/Editor/Unity`; a versão está em `game/ProjectSettings/ProjectVersion.txt`.
 - **Testar (EditMode):** no Editor, Window → General → Test Runner. Linha de comando:
   `<Unity> -batchmode -nographics -projectPath game -runTests -testPlatform EditMode -testResults game/Logs/testes-editmode.xml`
 - Antes de dizer que terminou, rode o teste que cobre a mudança.

@@ -6,15 +6,17 @@ Como o projeto Unity é organizado e como os sistemas núcleo devem funcionar. A
 
 | Item | Escolha | Origem |
 |---|---|---|
-| Engine | Unity 6.7 LTS. Versão exata em `game/ProjectSettings/ProjectVersion.txt` | D-13 |
+| Engine | Unity 6.7 LTS. Versão exata em `game/ProjectSettings/ProjectVersion.txt` (6000.7.1f1) | D-13 |
 | Render | URP (template *Universal 3D*) | D-01, D-13 |
 | Visual | HD-2D: cenário 3D, personagens em sprite | D-01 |
-| Diálogo | Yarn Spinner | D-03 |
+| Diálogo | Yarn Spinner. **Ainda não instalado:** a forma de instalar é a D-17 | D-03, D-17 |
 | Câmera | Cinemachine | MEC-03, MEC-07 |
 | Input | Input System (Action Maps) | [`controles.md`](../design/controles.md), D-10 |
 | Save | JSON com Newtonsoft (`com.unity.nuget.newtonsoft-json`) | MEC-12 |
 | Testes | Unity Test Framework (EditMode) | — |
 | Versionamento | Git + GitHub + Git LFS com travas | D-11, D-14 |
+
+Versões dos pacotes: `game/Packages/manifest.json` e `packages-lock.json`. O template também trouxe `com.unity.collab-proxy` (Unity Version Control), que não usamos (D-14); remover é a D-19.
 
 ## Pastas
 
@@ -54,6 +56,15 @@ game/
 ├── Packages/                   # manifest.json e packages-lock.json (versionados)
 └── ProjectSettings/            # Versionado
 ```
+
+Pastas vazias têm um `.gitkeep`, que o Unity ignora; pode apagá-lo quando a pasta ganhar conteúdo.
+
+O que já existe dentro delas:
+
+- `Settings/`: os assets do URP que vieram do template (`PC_RPAsset` e `PC_Renderer`, usados no PC; `Mobile_RPAsset` e `Mobile_Renderer`; `DefaultVolumeProfile`, `SampleSceneProfile` e `UniversalRenderPipelineGlobalSettings`). Os Volume profiles do jogo ainda não foram criados.
+- `Input/GameControls.inputactions`: asset de actions do projeto (Project Settings → Input System). **Ainda tem as actions do template** (Move, Look, Attack, Jump…); as do jogo estão em [`controles.md`](../design/controles.md).
+- `Scenes/Boot.unity`: vazia, única cena do build.
+- Assemblies: `Game.Runtime` (código do jogo); `Game.Editor` (só Editor, referencia `Game.Runtime`); `Game.Tests.EditMode` (referencia os dois e o Test Runner, só compila com `UNITY_INCLUDE_TESTS`). Script fora dessas pastas cai no `Assembly-CSharp` e não é visto pelos testes.
 
 Nomes de arquivos: [`convencoes.md`](../producao/convencoes.md#nomes-no-unity). Código no namespace `Game.<Área>` (`Game.Story`, `Game.Save`).
 
@@ -115,6 +126,7 @@ Não entraram:
 
 ## Pendências
 
-- Criar o projeto Unity: [`onboarding.md`](../equipe/onboarding.md#criar-o-projeto-unity-uma-vez).
+- Trocar as actions do template em `GameControls.inputactions` pelas de [`controles.md`](../design/controles.md).
+- Instalar o Yarn Spinner (D-17), definir o Company Name (D-18) e decidir sobre o `com.unity.collab-proxy` (D-19).
 - D-15 (provas × flags) e D-16 (organização no GitHub, CODEOWNERS e proteção da `main`).
 - Pixels por unidade e resolução de referência (protótipo do M0).

@@ -17,7 +17,7 @@ Cada mecânica tem um ID (`MEC-xx`) usado nas issues e no roadmap. A coluna **1�
 | MEC-09 | Interrogatório | `1 2 3` perguntas; `TAB` mostrar prova (só as que o jogador achou). Respostas mudam conforme a prova. | Cap. 1 |
 | MEC-10 | Algema / prender | Liberada desde o início: pode prender qualquer suspeito a qualquer hora. Prender encerra a investigação. | Cap. 1 |
 | MEC-11 | Decisão de caso | Escolha final do caso (prender X, pedir exame, continuar investigando). | Cap. 1 |
-| MEC-12 | Save / flags | Salvamento automático por cena; todas as escolhas e provas em `GameState`. | Prólogo |
+| MEC-12 | Save / flags | Salvamento automático por cena; escolhas no `StoryState` e provas no inventário (D-15). | Prólogo |
 
 ## Investigação avançada
 

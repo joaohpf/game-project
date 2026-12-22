@@ -2,6 +2,8 @@
 
 Actions do **Input System** do Unity, no asset `Assets/_Game/Input/GameControls.inputactions`. Action Map `Gameplay` para jogar; `UI` para menus.
 
+> Hoje o asset ainda tem as actions do template do Unity (Move, Look, Attack, Jump…). A tabela abaixo é o alvo; a troca é pendência da [arquitetura](../tecnico/arquitetura.md#pendências).
+
 | Tecla | Ação | Action (Input System) |
 |---|---|---|
 | W A S D | Andar / empurrar | `Move` (Vector2) |
