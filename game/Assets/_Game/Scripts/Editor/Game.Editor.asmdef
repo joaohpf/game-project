@@ -2,7 +2,12 @@
   "name": "Game.Editor",
   "rootNamespace": "Game",
   "references": [
-    "Game.Runtime"
+    "Game.Runtime",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "UnityEngine.UI",
+    "YarnSpinner.Unity"
   ],
   "includePlatforms": [
     "Editor"

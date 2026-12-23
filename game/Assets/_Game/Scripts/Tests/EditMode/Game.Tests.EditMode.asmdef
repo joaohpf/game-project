@@ -5,14 +5,23 @@
     "Game.Runtime",
     "Game.Editor",
     "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "UnityEngine.UI",
+    "YarnSpinner.Unity",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [
     "Editor"
   ],
   "overrideReferences": true,
   "precompiledReferences": [
-    "nunit.framework.dll"
+    "nunit.framework.dll",
+    "YarnSpinner.dll",
+    "YarnSpinner.Compiler.dll",
+    "YarnSpinner.Shared.dll",
+    "Google.Protobuf.dll"
   ],
   "autoReferenced": false,
   "defineConstraints": [

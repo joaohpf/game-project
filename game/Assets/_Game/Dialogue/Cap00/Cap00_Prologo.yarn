@@ -1,0 +1,81 @@
+// Prólogo, cenas 1 e 2 (docs/roteiro/historia-completa.pdf). Texto EXATO do roteiro.
+// Convenções: "NOME: fala" = fala; sem "NOME:" = narração; #rubrica:de_fora (sublinhado vira espaço); #retrato:Daniel_neutro (opcional).
+// A geladeira fica aberta depois da fala; pegar a cerveja e fechar a porta é com o jogador (E, passo BeerPickHint no PrologueFlow).
+// Comandos (ligados ao PrologueDirector): abrir_geladeira, pegar_cerveja, fechar_geladeira, fechar_exame, tranco_pulso, fechar_foto,
+// bruna_aparece, abracar, bruna_volta.
+
+title: Cap00_Cena01_Cozinha
+---
+Santa Aurora, tarde de sol. Pagode abafado vindo do quintal.
+GUSTAVO: Ô Daniel! Foi buscar a cerveja ou foi fabricar? #rubrica:de_fora
+DANIEL: Tô indo, cara, calma!
+===
+
+title: Cap00_Cena01_Geladeira
+---
+<<abrir_geladeira>>
+DANIEL: Vinagrete, maionese, mais vinagrete... Quem traz três vinagretes?
+===
+
+title: Cap00_Cena02_Distintivo
+---
+DANIEL: Hoje não.
+<<fechar_exame>>
+===
+
+title: Cap00_Cena02_Celular
+---
+DANIEL: Três ligações da delegacia. Hoje não também.
+<<fechar_exame>>
+===
+
+title: Cap00_Cena02_FotoDescricao
+---
+Uma foto dos dois numa praia.
+===
+
+title: Cap00_Cena02_Foto
+---
+DANIEL: Nossa lua de mel foi incrível. Saudade desse dia. #rubrica:sorrindo
+O pulso direito trava e ele quase derruba a foto.
+<<tranco_pulso>>
+DANIEL: Caralho, que dor!
+<<fechar_foto>>
+===
+
+title: Cap00_Cena02_Bruna
+---
+<<bruna_aparece>>
+BRUNA: Olha a boca!
+DANIEL: Ai! Agora são duas dores.
+BRUNA: Frouxo.
+-> "Desculpa, amor, é que tá doendo muito."
+    <<set $cap00_bruna_resposta to 1>>
+    BRUNA: Deixa eu ver... Prometeu ir no médico em março.
+    DANIEL: Não falei março de que ano.
+-> Abraçar.
+    <<set $cap00_bruna_resposta to 2>>
+    <<abracar>>
+    BRUNA: Ah, não. Abraço não resolve boca suja.
+    DANIEL: Resolve um pouquinho.
+    BRUNA: Um pouquinho. #rubrica:sem_soltar
+-> "Nem te vi aí. Desculpa, tá?" (seco)
+    <<set $cap00_bruna_resposta to 3>>
+    BRUNA: Nossa. Falei por mal, não.
+    DANIEL: Eu sei. É o pulso.
+    BRUNA: O pulso não fala, Daniel.
+    Silêncio. Ela cruza os braços.
+    DANIEL: Foi mal. De verdade.
+    BRUNA: Vai lavar louça a semana toda.
+BRUNA: Cê não contou, né? #rubrica:baixinho
+DANIEL: Contei nada.
+BRUNA: Sua cara tá contando.
+DANIEL: Minha cara é assim.
+BRUNA: Sua cara não é assim. Cê tá rindo sozinho desde quinta.
+<<if $cap00_bruna_resposta == 3>>
+BRUNA: Quer dizer, tava, até agora.
+<<endif>>
+DANIEL: E você tomando suco num churrasco. Muito discreta.
+BRUNA: Falei que é antibiótico. Vai lá, depois da carne a gente conta.
+<<bruna_volta>>
+===

@@ -1,0 +1,7 @@
+// Declaração das flags da história (fonte da verdade: docs/design/escolhas-e-flags.md).
+// O mesmo nome vale no C# (StoryState) e aqui, com "$". Acrescente as flags novas junto da tabela do doc.
+
+title: Flags
+---
+<<declare $cap00_bruna_resposta = 0 as number>>
+===
