@@ -76,27 +76,30 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void cerveja_na_mao_tabela_de_offsets_8_poses_x_parado_e_4_quadros()
+        public void cerveja_na_mao_tabela_de_offsets_8_poses_x_4_parados_e_4_andando()
         {
             for (int pose = 0; pose < DanielController.PoseCount; pose++)
             {
                 var idle = HeldItem.HandPixel(pose, false, 0);
-                Assert.AreEqual(HeldItem.IsHandVisible(pose, false, 0), idle.x >= 0);
-                for (int frame = 0; frame < DanielController.WalkFrames; frame++)
+                for (int i = 0; i < DanielController.WalkFrames * 2; i++)
                 {
-                    var hand = HeldItem.HandPixel(pose, true, frame);
-                    bool visible = HeldItem.IsHandVisible(pose, true, frame);
-                    Assert.AreEqual(idle.x >= 0, visible, "Pose " + pose + " quadro " + frame + ": visibilidade diferente do parado");
+                    bool walking = i >= DanielController.WalkFrames;
+                    int frame = i % DanielController.WalkFrames;
+                    var hand = HeldItem.HandPixel(pose, walking, frame);
+                    bool visible = HeldItem.IsHandVisible(pose, walking, frame);
+                    string quando = "pose " + pose + (walking ? " andando " : " parado ") + frame;
+                    Assert.AreEqual(idle.x >= 0, visible, quando + ": visibilidade diferente");
                     if (!visible) continue;
-                    Assert.That(hand.x, Is.InRange(0, 63), "x da mão fora da célula (pose " + pose + ", quadro " + frame + ")");
-                    Assert.That(hand.y, Is.InRange(55, 90), "y da mão fora da faixa do quadril (pose " + pose + ", quadro " + frame + ")");
-                    Assert.LessOrEqual(Mathf.Abs(hand.x - idle.x) + Mathf.Abs(hand.y - idle.y), 6, "Mão pula demais entre parado e andar (pose " + pose + ")");
+                    Assert.That(hand.x, Is.InRange(0, 63), "x da mão fora da célula (" + quando + ")");
+                    Assert.That(hand.y, Is.InRange(55, 90), "y da mão fora da faixa do quadril (" + quando + ")");
+                    Assert.LessOrEqual(Mathf.Abs(hand.x - idle.x) + Mathf.Abs(hand.y - idle.y), 6, "Mão pula demais (" + quando + ")");
                 }
             }
             // Mão esquerda: do lado direito da tela de frente, esquerdo de costas
             Assert.Greater(HeldItem.HandPixel(0, false, 0).x, 32);
             Assert.Less(HeldItem.HandPixel(4, false, 0).x, 32);
             Assert.IsFalse(HeldItem.IsHandVisible(2, false, 0));
+            Assert.AreEqual(new Vector2Int(15, 76), HeldItem.HandPixel(4, false, 2), "A garrafa segue a mão no balanço parado");
         }
     }
 }

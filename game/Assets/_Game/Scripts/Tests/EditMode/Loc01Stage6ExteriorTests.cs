@@ -56,7 +56,8 @@ namespace Game.Tests.EditMode
         {
             var tufts = Find(Loc01GardenBuilder.TuftsName).GetComponent<MeshFilter>().sharedMesh;
             Assert.GreaterOrEqual(tufts.vertexCount / 4, 300, "Tufos de grama");
-            Assert.GreaterOrEqual(Find(Loc01GardenBuilder.FlowersName).GetComponent<MeshFilter>().sharedMesh.vertexCount / 4, 100, "Flores");
+            // há outros "Flores" menores (canteiros); o do jardim é o maior, seja qual for a ordem do Find
+            Assert.GreaterOrEqual(Object.FindObjectsByType<MeshFilter>().Where(f => f.name == Loc01GardenBuilder.FlowersName).Max(f => f.sharedMesh.vertexCount) / 4, 100, "Flores");
             Assert.AreEqual(1f, Find(Loc01GardenBuilder.TuftsName).GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_AlphaClip"));
             Assert.IsNotNull(Find(Loc01GardenBuilder.VineName));
             Assert.AreEqual(2, Object.FindObjectsByType<Transform>().Count(t => t.name == "CanteiroSul" || t.name == "CanteiroCasa"));
@@ -231,7 +232,7 @@ namespace Game.Tests.EditMode
             var block = new MaterialPropertyBlock();
             daniel.Animate(0f, false, 2, 0.016f);
             sprite.GetPropertyBlock(block);
-            Assert.AreEqual(DanielController.CellST(2), block.GetVector("_BaseMap_ST"), "Parado: folha parada, coluna 2");
+            Assert.AreEqual(DanielController.WalkCellST(2, daniel.Frame), block.GetVector("_BaseMap_ST"), "Parado: folha parada, coluna 2");
             var seen = new System.Collections.Generic.HashSet<int>();
             for (int i = 0; i < 60; i++)
             {
@@ -246,8 +247,8 @@ namespace Game.Tests.EditMode
             daniel.Animate(0f, false, 2, 0.016f);
             Assert.IsFalse(daniel.IsWalkAnimating);
             sprite.GetPropertyBlock(block);
-            Assert.AreEqual(DanielController.CellST(2), block.GetVector("_BaseMap_ST"), "Ao parar volta direto à pose parada da mesma direção");
-            Assert.AreEqual("SPR_Daniel_Casa", block.GetTexture("_BaseMap").name);
+            Assert.AreEqual(DanielController.WalkCellST(2, daniel.Frame), block.GetVector("_BaseMap_ST"), "Ao parar volta direto à pose parada da mesma direção");
+            Assert.AreEqual("SPR_Daniel_Casa_Parado", block.GetTexture("_BaseMap").name);
         }
     }
 }

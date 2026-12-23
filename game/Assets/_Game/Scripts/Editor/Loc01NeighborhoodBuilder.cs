@@ -78,7 +78,7 @@ namespace Game.Editor
             Roof(house, m, wall, cx, cz, sx, sz, h);
             var glass = Loc01Materials.Plain("M_Vizinho_Vidro", new Color(0.14f, 0.2f, 0.28f), 0.7f);
             var light = Loc01Materials.Plain("M_Vizinho_JanelaLuz", new Color(1f, 0.82f, 0.5f), 0.3f);
-            light.EnableKeyword("_EMISSION");
+            Loc01Materials.EnableEmission(light);
             light.SetColor("_EmissionColor", new Color(2.4f, 1.55f, 0.65f));
             // Fachada sul (z menor) com porta e janelas; fachada leste com duas janelas
             int floors = h > 5f ? 2 : 1;

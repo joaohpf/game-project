@@ -14,6 +14,9 @@ namespace Game.Editor
         public const string RoofName = "Telhado";
         public const float RoofSlopeDegrees = 21.1f; // asin(0,3601) do Godot
 
+        public const float GableWidth = Loc01Plan.Depth - 0.2f, GableLength = Loc01Plan.Width - 0.2f;
+        public const float GableHeight = GableWidth * 2.2f / 9.8f;
+
         public class Result
         {
             public GameObject FrontFull; // parede da frente inteira (some por dentro)
@@ -23,38 +26,52 @@ namespace Game.Editor
 
         public static Result Build(Transform root, Loc01Materials m)
         {
-            // Parede da frente (z=-5)
+            const float fz = Loc01Plan.FrontZ, cx = Loc01Plan.CenterX, dx = Loc01Plan.FrontDoorX;
             var front = Loc01Util.Group(FrontWallName, root);
-            Loc01Util.Box(FrontWallSouthName, front, new Vector3(-5f, 1.5f, -5f), new Vector3(14.3f, 3f, 0.3f), m.Wall, true);
-            Loc01Util.Box("RodapeSul", front, new Vector3(-5f, 0.1f, -4.8f), new Vector3(14f, 0.2f, 0.1f), m.Skirting, false, false);
-            var win = new Vector3(1.6f, 1.1f, 0.36f);
-            Loc01Util.Box("JanelaCozinha", front, new Vector3(-9f, 1.55f, -5f), win, m.Glass, false, false);
-            Loc01Util.Box("JanelaSala", front, new Vector3(-1.5f, 1.55f, -5f), win, m.Glass, false, false);
-            Loc01Util.Box("PortaDaFrente", front, new Vector3(-4f, 1.1f, -5f), new Vector3(1.1f, 2.2f, 0.34f), m.Wood, false, false);
-            Loc01Util.Box("MacanetaPorta", front, new Vector3(-3.6f, 1.03f, -5.2f), Vector3.one * 0.06f, m.Gold, false, false);
+            Loc01Util.Box(FrontWallSouthName, front, new Vector3(cx, 1.5f, fz), new Vector3(Loc01Plan.Width + 0.3f, 3f, 0.3f), m.Wall, true);
+            Loc01Util.Box("RodapeSul", front, new Vector3(cx, 0.1f, fz + 0.2f), new Vector3(Loc01Plan.Width, 0.2f, 0.1f), m.Skirting, false, false);
+            const float ww = Loc01Plan.FrontWindowWidth;
+            var win = new Vector3(ww, 1.1f, 0.36f);
+            var kitchenWin = new Vector3(Loc01Plan.KitchenWindowX, 1.55f, fz);
+            var livingWin = new Vector3(Loc01Plan.LivingWindowX, 1.55f, fz);
+            Loc01Util.Box("JanelaCozinha", front, kitchenWin, win, m.Glass, false, false);
+            Loc01Util.Box("JanelaSala", front, livingWin, win, m.Glass, false, false);
+            Loc01Util.Box("PortaDaFrente", front, new Vector3(dx, 1.1f, fz), new Vector3(Loc01Plan.FrontDoorWidth, 2.2f, 0.34f), m.Wood, false, false);
+            Loc01Util.Box("MacanetaPorta", front, new Vector3(dx + 0.4f, 1.03f, fz - 0.2f), Vector3.one * 0.06f, m.Gold, false, false);
             // Caixilhos e cortinas por dentro (somem junto com a fachada quando o Daniel entra)
-            Loc01DecorBuilder.Dress(front, new Vector3(-9f, 1.55f, -5f), true, 1.6f, 1.1f, m, m.Curtain);
-            Loc01DecorBuilder.Dress(front, new Vector3(-1.5f, 1.55f, -5f), true, 1.6f, 1.1f, m, m.CurtainLiving);
+            Loc01DecorBuilder.Dress(front, kitchenWin, true, ww, 1.1f, m, m.Curtain);
+            Loc01DecorBuilder.Dress(front, livingWin, true, ww, 1.1f, m, m.CurtainLiving);
 
             Loc01FrontYardBuilder.BuildPorchLamp(front, m); // presa na parede: some junto com ela (térreo)
 
             var cut = BuildCutFront(root, m);
 
-            // Telhado: oitões (prisma 9,8 x 2,2 x 13,8), duas águas e cumeeira
+            var roof = BuildRoof(root, m);
+
+            return new Result { FrontFull = front.gameObject, FrontCut = cut.gameObject, Roof = roof.gameObject };
+        }
+
+        /// <summary>Telhado: oitões (prisma), duas águas e cumeeira, sempre com a mesma inclinação.</summary>
+        static Transform BuildRoof(Transform root, Loc01Materials m)
+        {
+            const float cx = Loc01Plan.CenterX;
             var roof = Loc01Util.Group(RoofName, root);
             var gable = new GameObject("Frontao", typeof(MeshFilter), typeof(MeshRenderer));
             gable.transform.SetParent(roof, false);
-            gable.transform.localPosition = new Vector3(-5f, 7.1f, 0f);
-            gable.GetComponent<MeshFilter>().sharedMesh = BuildGableMesh(9.8f, 2.2f, 13.8f);
+            gable.transform.localPosition = new Vector3(cx, 6f + GableHeight / 2f, 0f);
+            gable.GetComponent<MeshFilter>().sharedMesh = BuildGableMesh(GableWidth, GableHeight, GableLength);
             gable.GetComponent<MeshRenderer>().sharedMaterial = m.Wall;
-            var slab = new Vector3(14.8f, 0.16f, 6.1098f);
-            var south = Loc01Util.Box("TelhaSul", roof, new Vector3(-5f, 7.22f, -2.85f), slab, m.Tile);
+            const float run = Loc01Plan.Depth / 2f + 0.7f; // projeção de cada água, com beiral
+            float rad = RoofSlopeDegrees * Mathf.Deg2Rad;
+            float ridge = 6f + GableHeight + 0.09f;
+            var slab = new Vector3(Loc01Plan.Width + 0.8f, 0.16f, run / Mathf.Cos(rad));
+            float y = ridge + 0.03f - run / 2f * Mathf.Tan(rad);
+            var south = Loc01Util.Box("TelhaSul", roof, new Vector3(cx, y, -run / 2f), slab, m.Tile);
             south.transform.localRotation = Quaternion.Euler(-RoofSlopeDegrees, 0f, 0f);
-            var north = Loc01Util.Box("TelhaNorte", roof, new Vector3(-5f, 7.22f, 2.85f), slab, m.Tile);
+            var north = Loc01Util.Box("TelhaNorte", roof, new Vector3(cx, y, run / 2f), slab, m.Tile);
             north.transform.localRotation = Quaternion.Euler(RoofSlopeDegrees, 0f, 0f);
-            Loc01Util.Box("Cumeeira", roof, new Vector3(-5f, 8.29f, 0f), new Vector3(14.8f, 0.18f, 0.4f), m.Tile);
-
-            return new Result { FrontFull = front.gameObject, FrontCut = cut.gameObject, Roof = roof.gameObject };
+            Loc01Util.Box("Cumeeira", roof, new Vector3(cx, ridge, 0f), new Vector3(Loc01Plan.Width + 0.8f, 0.18f, 0.4f), m.Tile);
+            return roof;
         }
 
         /// <summary>
@@ -63,17 +80,18 @@ namespace Game.Editor
         /// </summary>
         static Transform BuildCutFront(Transform root, Loc01Materials m)
         {
+            const float fz = Loc01Plan.FrontZ, dx = Loc01Plan.FrontDoorX, dw = Loc01Plan.FrontDoorWidth;
             var cut = Loc01Util.Group(FrontCutName, root);
-            const float doorMin = -4.55f, doorMax = -3.45f; // vão da porta: x -4 +- 0,55
-            const float west = -12.15f, east = 2.15f;
-            Loc01Util.CutWall(cut, "FrenteBaixaOeste", (west + doorMin) / 2f, -5f, doorMin - west, 0.3f, 0f, m);
-            Loc01Util.CutWall(cut, "FrenteBaixaLeste", (doorMax + east) / 2f, -5f, east - doorMax, 0.3f, 0f, m);
-            Loc01Util.Box("PortaBaixa", cut, new Vector3(-4f, Loc01Util.CutHeight / 2f, -5f), new Vector3(1.1f, Loc01Util.CutHeight, 0.3f), m.Wood, false, false);
-            Loc01Util.Box("PortaBaixaTopo", cut, new Vector3(-4f, Loc01Util.CutHeight + 0.015f, -5f), new Vector3(1.11f, 0.03f, 0.31f), m.WallCap, false, false);
-            Loc01Util.Box("RodapeFrenteOeste", cut, new Vector3((west + doorMin) / 2f + 0.15f, 0.1f, -4.8f), new Vector3(doorMin - west - 0.3f, 0.2f, 0.1f), m.Skirting, false, false);
-            Loc01Util.Box("RodapeFrenteLeste", cut, new Vector3((doorMax + east) / 2f, 0.1f, -4.8f), new Vector3(east - doorMax - 0.3f, 0.2f, 0.1f), m.Skirting, false, false);
-            foreach (float wx in new[] { -9f, -1.5f })
-                Loc01Util.Box("PeitorilBaixo", cut, new Vector3(wx, Loc01Util.CutHeight + 0.045f, -4.95f), new Vector3(1.84f, 0.04f, 0.42f), m.White, false, false);
+            const float doorMin = dx - dw / 2f, doorMax = dx + dw / 2f;
+            const float west = Loc01Plan.WestX - 0.15f, east = Loc01Plan.EastX + 0.15f;
+            Loc01Util.CutWall(cut, "FrenteBaixaOeste", (west + doorMin) / 2f, fz, doorMin - west, 0.3f, 0f, m);
+            Loc01Util.CutWall(cut, "FrenteBaixaLeste", (doorMax + east) / 2f, fz, east - doorMax, 0.3f, 0f, m);
+            Loc01Util.Box("PortaBaixa", cut, new Vector3(dx, Loc01Util.CutHeight / 2f, fz), new Vector3(dw, Loc01Util.CutHeight, 0.3f), m.Wood, false, false);
+            Loc01Util.Box("PortaBaixaTopo", cut, new Vector3(dx, Loc01Util.CutHeight + 0.015f, fz), new Vector3(dw + 0.01f, 0.03f, 0.31f), m.WallCap, false, false);
+            Loc01Util.Box("RodapeFrenteOeste", cut, new Vector3((west + doorMin) / 2f + 0.15f, 0.1f, fz + 0.2f), new Vector3(doorMin - west - 0.3f, 0.2f, 0.1f), m.Skirting, false, false);
+            Loc01Util.Box("RodapeFrenteLeste", cut, new Vector3((doorMax + east) / 2f, 0.1f, fz + 0.2f), new Vector3(east - doorMax - 0.3f, 0.2f, 0.1f), m.Skirting, false, false);
+            foreach (float wx in new[] { Loc01Plan.KitchenWindowX, Loc01Plan.LivingWindowX })
+                Loc01Util.Box("PeitorilBaixo", cut, new Vector3(wx, Loc01Util.CutHeight + 0.045f, fz + 0.05f), new Vector3(Loc01Plan.FrontWindowWidth + 0.24f, 0.04f, 0.42f), m.White, false, false);
             return cut;
         }
 

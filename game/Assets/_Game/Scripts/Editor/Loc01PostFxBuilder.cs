@@ -24,6 +24,7 @@ namespace Game.Editor
         public static void Build(Transform parent)
         {
             EnsureOutlineFeature();
+            ConfigureAmbientOcclusion();
             var volumeGo = new GameObject(VolumeName);
             volumeGo.transform.SetParent(parent, false);
             var volume = volumeGo.AddComponent<Volume>();
@@ -40,42 +41,71 @@ namespace Game.Editor
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, ProfilePath);
             }
-            foreach (var c in profile.components.ToArray()) profile.Remove(c.GetType());
+            // Cada efeito é um sub-asset do perfil. Sem isso ele só existe na memória e o jogo abre sem pós-processamento
+            foreach (var old in AssetDatabase.LoadAllAssetsAtPath(ProfilePath))
+                if (old is VolumeComponent) UnityEngine.Object.DestroyImmediate(old, true);
+            profile.components.Clear();
 
-            var bloom = profile.Add<Bloom>();
+            var bloom = Add<Bloom>(profile);
             bloom.threshold.Override(0.95f);
             bloom.intensity.Override(0.3f);
             bloom.scatter.Override(0.6f);
             bloom.tint.Override(new Color(1f, 0.9f, 0.75f));
 
-            var vignette = profile.Add<Vignette>();
-            vignette.intensity.Override(0.22f);
+            var vignette = Add<Vignette>(profile);
+            vignette.intensity.Override(0.28f);
             vignette.smoothness.Override(0.45f);
             vignette.color.Override(new Color(0.04f, 0.02f, 0.01f));
 
-            var grading = profile.Add<ColorAdjustments>();
-            grading.postExposure.Override(0.15f);
+            var grading = Add<ColorAdjustments>(profile);
+            grading.postExposure.Override(0.08f);
             grading.contrast.Override(12f);
-            grading.saturation.Override(8f);
+            grading.saturation.Override(1f);
             grading.colorFilter.Override(new Color(1f, 0.95f, 0.88f));
 
-            var balance = profile.Add<WhiteBalance>();
-            balance.temperature.Override(12f);
+            var balance = Add<WhiteBalance>(profile);
+            balance.temperature.Override(9f);
 
             // Profundidade de campo leve (Bokeh): foco na distância da câmera ao Daniel; fundo e primeiro plano ficam suavemente desfocados
-            var dof = profile.Add<DepthOfField>();
+            var dof = Add<DepthOfField>(profile);
             dof.mode.Override(DepthOfFieldMode.Bokeh);
-            dof.focusDistance.Override(Loc01HouseBuilder.CameraDistance);
-            dof.focalLength.Override(85f);
-            dof.aperture.Override(2.0f);
+            dof.focusDistance.Override((Loc01HouseBuilder.CameraDistance + Loc01HouseBuilder.IndoorCameraDistance) / 2f); // nítido fora (6 m) e dentro (5 m)
+            dof.focalLength.Override(50f); // mesa e Daniel continuam nítidos
+            dof.aperture.Override(2.8f);
             dof.bladeCount.Override(5);
 
-            var tone = profile.Add<Tonemapping>();
+            var tone = Add<Tonemapping>(profile);
             tone.mode.Override(TonemappingMode.Neutral);
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
             return profile;
+        }
+
+        static T Add<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            var component = profile.Add<T>();
+            component.name = typeof(T).Name;
+            component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
+        }
+
+        /// <summary>SSAO (já é feature do PC_Renderer) mais presente, para os móveis encostarem no chão. Grava pela API do Editor.</summary>
+        static void ConfigureAmbientOcclusion()
+        {
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(PcRendererPath);
+            if (data == null) return;
+            foreach (var feature in data.rendererFeatures)
+            {
+                if (!(feature is ScreenSpaceAmbientOcclusion)) continue;
+                var so = new SerializedObject(feature);
+                so.FindProperty("m_Settings.Intensity").floatValue = 1.3f;
+                so.FindProperty("m_Settings.Radius").floatValue = 0.45f;
+                so.FindProperty("m_Settings.DirectLightingStrength").floatValue = 0.4f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(feature);
+            }
         }
 
         /// <summary>Shader do contorno. Na 1ª execução ele ainda pode não estar importado: importa de forma síncrona antes de falhar.</summary>
@@ -105,7 +135,7 @@ namespace Game.Editor
             mat.SetFloat("_Espessura", 1f);
             mat.SetFloat("_LimiarProfundidade", 0.012f);
             mat.SetFloat("_LimiarNormal", 0.55f);
-            mat.SetFloat("_Forca", 0.85f);
+            mat.SetFloat("_Forca", 0.2f);
             EditorUtility.SetDirty(mat);
 
             var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(PcRendererPath);

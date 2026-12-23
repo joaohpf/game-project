@@ -58,6 +58,8 @@ namespace Game.Prologue
         public event Action<PrologueStep> StepChanged;
         public bool NotesOpen { get; private set; } // close dos bilhetes da geladeira aberto (não é um passo: o passo continua o mesmo)
         public event Action<bool> NotesViewChanged;  // true = abrir o close dos bilhetes, false = fechar
+        public string ZoomedNote { get; private set; } // bilhete aberto sozinho (nome do objeto); null = os três juntos
+        public event Action<string> NoteZoomChanged;   // nome = abrir esse bilhete em zoom; null = voltar aos três
         public event Action BeerPicked; // o jogador pegou a cerveja: o diretor fecha a geladeira e põe a garrafa na mão
 
         public bool MovementLocked
@@ -88,7 +90,7 @@ namespace Game.Prologue
         {
             get
             {
-                if (NotesOpen) return "[E] Fechar";
+                if (NotesOpen) return ZoomedNote != null ? "[E] Voltar" : "Clique em um bilhete   [E] Fechar";
                 switch (Step)
                 {
                     case PrologueStep.WalkHint: return "[W A S D] Andar";
@@ -111,17 +113,27 @@ namespace Game.Prologue
             if (NotesOpen) return "";
             if (Step == PrologueStep.FridgeHint && near == PrologueTarget.Fridge) return "[E] Abrir a geladeira";
             if (Step == PrologueStep.BeerPickHint && near == PrologueTarget.Fridge) return "[E] Pegar a cerveja";
-            if ((Step == PrologueStep.ExploreLiving || Step == PrologueStep.Done) && IsNaMesa(near)) return "[F] Examinar " + NomeNoAviso(near);
+            if ((Step == PrologueStep.ExploreLiving || Step == PrologueStep.Done) && IsOnTable(near)) return ExaminePrompts[near];
             return "";
         }
 
-        static bool IsNaMesa(PrologueTarget kind) => kind == PrologueTarget.Badge || kind == PrologueTarget.Phone || kind == PrologueTarget.Photo;
+        static bool IsOnTable(PrologueTarget kind) => kind == PrologueTarget.Badge || kind == PrologueTarget.Phone || kind == PrologueTarget.Photo;
 
-        static string NomeNoAviso(PrologueTarget kind) =>
-            kind == PrologueTarget.Badge ? "distintivo" : kind == PrologueTarget.Phone ? "celular" : "foto";
+        // textos prontos por alvo: o aviso e o nome flutuante são pedidos a cada quadro
+        static readonly Dictionary<PrologueTarget, string> ExaminePrompts = new Dictionary<PrologueTarget, string>
+        {
+            { PrologueTarget.Badge, "[F] Examinar distintivo" }, { PrologueTarget.Phone, "[F] Examinar celular" }, { PrologueTarget.Photo, "[F] Examinar foto" }
+        };
+        static readonly Dictionary<PrologueTarget, string> Labels = new Dictionary<PrologueTarget, string>
+        {
+            { PrologueTarget.Badge, "Distintivo" }, { PrologueTarget.Phone, "Celular" }, { PrologueTarget.Photo, "Foto" }
+        };
+
+        /// <summary>Nome mostrado em cima da setinha; vazio para quem não é da mesa.</summary>
+        public static string LabelOf(PrologueTarget kind) => Labels.TryGetValue(kind, out var label) ? label : "";
 
         /// <summary>Objeto da mesa que o F examinaria agora (destaque e setinha); None se o aviso dele não vale neste momento.</summary>
-        public PrologueTarget SelecionadoNaMesa(PrologueTarget near) => IsNaMesa(near) && PromptFor(near) != "" ? near : PrologueTarget.None;
+        public PrologueTarget SelectedOnTable(PrologueTarget near) => IsOnTable(near) && PromptFor(near) != "" ? near : PrologueTarget.None;
 
         /// <summary>Passos em que o jogador anda livre, sem fala nem close: dá para examinar os bilhetes da geladeira (F).</summary>
         public static bool NotesAllowedIn(PrologueStep step)
@@ -145,14 +157,30 @@ namespace Game.Prologue
 
         /// <summary>Distintivo, Celular e Foto brilham só na exploração da sala, sem close aberto e até serem examinados uma vez (por objeto).</summary>
         public bool GlowWanted(PrologueTarget kind) =>
-            IsNaMesa(kind)
+            IsOnTable(kind)
             && Step == PrologueStep.ExploreLiving && !NotesOpen && !_examined.Contains(kind);
 
-        public bool WasExamined(PrologueTarget kind) => _examined.Contains(kind);
+
+        /// <summary>Clique num bilhete do close: abre só ele.</summary>
+        public void ZoomNote(string note)
+        {
+            if (!NotesOpen || ZoomedNote != null || note == null) return;
+            ZoomedNote = note;
+            NoteZoomChanged?.Invoke(note);
+        }
+
+        /// <summary>Do zoom de um bilhete de volta ao close dos três.</summary>
+        public void UnzoomNote()
+        {
+            if (ZoomedNote == null) return;
+            ZoomedNote = null;
+            NoteZoomChanged?.Invoke(null);
+        }
 
         public void CloseNotes()
         {
             if (!NotesOpen) return;
+            ZoomedNote = null;
             NotesOpen = false;
             NotesViewChanged?.Invoke(false);
         }
@@ -183,7 +211,9 @@ namespace Game.Prologue
 
         public void Interact(PrologueTarget near)
         {
-            if (NotesOpen) { CloseNotes(); return; } // E fecha os bilhetes e não faz mais nada (nem pega a cerveja)
+            // E volta do zoom ou fecha os bilhetes, um passo por toque, e não faz mais nada (nem pega a cerveja)
+            if (ZoomedNote != null) { UnzoomNote(); return; }
+            if (NotesOpen) { CloseNotes(); return; }
             if (Step == PrologueStep.FridgeHint && near == PrologueTarget.Fridge)
             {
                 Go(PrologueStep.FridgeScene);

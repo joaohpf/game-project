@@ -13,7 +13,6 @@ namespace Game.Effects
         Light _light;
         float _seed;
 
-        public float BaseIntensity => baseIntensity;
         public float Amplitude => amplitude;
 
         /// <summary>Intensidade para um instante (ruído de Perlin 0..1 centrado em 0,5).</summary>

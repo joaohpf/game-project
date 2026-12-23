@@ -14,8 +14,8 @@ namespace Game.Editor
         public const string BadgeCrestName = "Brasao";
         public const string PhoneScreenName = "Tela";
         public const string AuraName = "AuraBrilho";
-        public const string SetaName = "SetaSelecao";
-        public const float SetaW = 0.09f, SetaH = 0.075f;
+        public const string ArrowName = "SetaSelecao"; // nome do objeto na cena
+        public const float ArrowWidth = 0.18f, ArrowHeight = 0.15f, ArrowBorder = 0.016f;
         public const float BadgeW = 0.2f, BadgeD = 0.14f, BadgeT = 0.012f;
         public const float PhoneW = 0.07f, PhoneD = 0.14f;
 
@@ -41,10 +41,9 @@ namespace Game.Editor
             // Tela de bloqueio acesa: textura na cor base e na emissão (leve), sem passar pelo PulseGlow
             var screen = Loc01Materials.Single("M_Loc01_CelularTela", "celular_tela.png", Color.white, 1f, 0.7f);
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Loc01Materials.TexDir + "/celular_tela.png");
-            screen.EnableKeyword("_EMISSION");
+            Loc01Materials.EnableEmission(screen);
             screen.SetTexture("_EmissionMap", tex);
             screen.SetColor("_EmissionColor", new Color(0.7f, 0.7f, 0.7f));
-            screen.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(screen);
             var q = Quad(PhoneScreenName, g, new Vector3(0f, 0.0125f, 0f), new Vector2(PhoneW, PhoneD), screen);
             q.AddComponent<Game.Props.GlowIgnore>();
@@ -74,24 +73,34 @@ namespace Game.Editor
             return go.transform;
         }
 
-        /// <summary>Setinha creme/dourada apontando para baixo (uma só na cena), sem sombra nem collider; começa escondida.</summary>
-        public static Game.Props.SetaSelecao BuildSeta(Transform root)
+        /// <summary>Setinha creme/dourada com borda escura (uma só na cena), sem sombra nem collider; começa escondida.</summary>
+        public static Game.Props.SelectionArrow BuildArrow(Transform root, UnityEngine.UI.Text label)
         {
-            var mat = Loc01Materials.Plain("M_Loc01_SetaSelecao", Color.white, 0f);
-            var shader = Shader.Find("Game/SetaSelecao");
+            var mat = Loc01Materials.Plain("M_Loc01_SelectionArrow", Color.white, 0f);
+            var shader = Shader.Find("Game/SelectionArrow");
             if (shader != null && mat.shader != shader) mat.shader = shader;
-            mat.renderQueue = 3010; // depois do halo (3000), para ele não lavar a setinha
-            mat.SetColor("_Color", new Color(1f, 0.86f, 0.52f, 1f));
+            mat.renderQueue = 3010; // depois do halo (3000) e do contorno (3006)
+            mat.SetColor("_Color", Color.white); // as cores vêm dos vértices
             EditorUtility.SetDirty(mat);
 
-            // origem na ponta de baixo; plano XY (o componente vira para a câmera)
-            var mesh = new Mesh { name = SetaName + "_Malha" };
-            mesh.SetVertices(new List<Vector3> { Vector3.zero, new Vector3(-SetaW / 2f, SetaH, 0f), new Vector3(SetaW / 2f, SetaH, 0f) });
-            mesh.SetTriangles(new[] { 0, 1, 2 }, 0);
+            // origem na ponta de baixo; plano XY (o componente vira para a câmera). Triângulo escuro e, por cima, o claro recuado.
+            var border = new Color(0.12f, 0.07f, 0.03f, 1f);
+            var cream = new Color(1f, 0.86f, 0.52f, 1f);
+            float half = ArrowWidth / 2f, side = Mathf.Sqrt(half * half + ArrowHeight * ArrowHeight);
+            float tip = ArrowBorder * side / half, top = ArrowHeight - ArrowBorder;
+            float innerHalf = (top - tip) * half / ArrowHeight;
+            var mesh = new Mesh { name = ArrowName + "_Malha" };
+            mesh.SetVertices(new List<Vector3>
+            {
+                Vector3.zero, new Vector3(-half, ArrowHeight, 0f), new Vector3(half, ArrowHeight, 0f),
+                new Vector3(0f, tip, 0f), new Vector3(-innerHalf, top, 0f), new Vector3(innerHalf, top, 0f)
+            });
+            mesh.SetColors(new List<Color> { border, border, border, cream, cream, cream });
+            mesh.SetTriangles(new[] { 0, 1, 2, 3, 4, 5 }, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
-            var go = new GameObject(SetaName);
+            var go = new GameObject(ArrowName);
             go.transform.SetParent(root, false); // fora dos objetos da mesa: não vai junto na cópia do close
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
@@ -99,7 +108,39 @@ namespace Game.Editor
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             r.enabled = false;
-            return go.AddComponent<Game.Props.SetaSelecao>();
+            var arrow = go.AddComponent<Game.Props.SelectionArrow>();
+            var so = new SerializedObject(arrow);
+            so.FindProperty("label").objectReferenceValue = label;
+            so.FindProperty("height").floatValue = ArrowHeight;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return arrow;
+        }
+
+        /// <summary>Contorno do objeto selecionado: um material marca a silhueta no stencil, o outro pinta a borda em volta.</summary>
+        public static Game.Props.SelectionOutline BuildOutline(GameObject go)
+        {
+            var mask = OutlineMaterial("M_Loc01_SelectionMask", 3005, 0f, UnityEngine.Rendering.CompareFunction.Always);
+            var border = OutlineMaterial("M_Loc01_SelectionOutline", 3006, 15f, UnityEngine.Rendering.CompareFunction.NotEqual);
+            var rim = OutlineMaterial("M_Loc01_SelectionRim", 3007, 15f, UnityEngine.Rendering.CompareFunction.NotEqual);
+            var outline = go.AddComponent<Game.Props.SelectionOutline>();
+            var so = new SerializedObject(outline);
+            so.FindProperty("mask").objectReferenceValue = mask;
+            so.FindProperty("border").objectReferenceValue = border;
+            so.FindProperty("rim").objectReferenceValue = rim;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return outline;
+        }
+
+        static Material OutlineMaterial(string name, int queue, float colorMask, UnityEngine.Rendering.CompareFunction comp)
+        {
+            var mat = Loc01Materials.Plain(name, Color.white, 0f);
+            var shader = Shader.Find("Game/SelectionOutline");
+            if (shader != null && mat.shader != shader) mat.shader = shader;
+            mat.renderQueue = queue;
+            mat.SetFloat("_ColorMask", colorMask); // 0 = só stencil; 15 = RGBA
+            mat.SetFloat("_StencilComp", (float)comp);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         /// <summary>Quad deitado (normal +Y): u para +X e v para +Z, tamanho em metros.</summary>

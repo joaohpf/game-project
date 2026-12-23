@@ -17,15 +17,8 @@ namespace Game.Editor
         public static HeldItem Build(GameObject daniel)
         {
             var tex = Loc01SpriteCharacter.ConfigureSheet(SheetPath);
-            var mat = Loc01Util.GetMaterial("M_Cerveja_Mao", null, Color.white, Vector2.one);
-            mat.shader = Shader.Find("Universal Render Pipeline/Unlit");
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_AlphaClip", 1f);
-            mat.SetFloat("_Cutoff", 0.5f);
-            mat.SetFloat("_Cull", 0f);
-            mat.EnableKeyword("_ALPHATEST_ON");
-            mat.renderQueue = (int)RenderQueue.AlphaTest;
+            var mat = Loc01SpriteCharacter.CreateSpriteMaterial("M_Cerveja_Mao", tex);
+            mat.SetVector("_CellPixels", new Vector4(HeldItem.TextureWidthPx, HeldItem.TextureHeightPx, 0f, 0f));
             EditorUtility.SetDirty(mat);
 
             var root = new GameObject(HeldBeerName);

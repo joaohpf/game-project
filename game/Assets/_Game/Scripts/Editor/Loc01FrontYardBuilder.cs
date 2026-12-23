@@ -13,7 +13,7 @@ namespace Game.Editor
         public const string GroupName = "VidaDaFrente";
         public const string ClotheslineName = "Varal";
         public const string BikeName = "Bicicleta";
-        public const float WallFaceZ = -5.15f; // face externa da parede da frente
+        public const float WallFaceZ = Loc01Plan.FrontFaceZ; // face externa da parede da frente
 
         public static void Build(Transform root, Loc01Materials m, Loc01YardMaterials y)
         {
@@ -25,9 +25,9 @@ namespace Game.Editor
 
         static void BuildDoorDecor(Transform g, Loc01Materials m)
         {
-            Loc01Util.Box("TapeteEntrada", g, new Vector3(-4f, 0.012f, -5.55f), new Vector3(1.0f, 0.024f, 0.6f), m.RugKitchen, false, false);
-            Loc01Props.Place("potted_plant_02", g, "PlantaPorta", new Vector3(-2.95f, 0f, -5.5f), 20f, 0.85f, true);
-            var pot = Loc01Props.Place("planter_pot_clay", g, "VasoPorta", new Vector3(-5.05f, 0f, -5.5f), 0f, 0.4f, true);
+            Loc01Util.Box("TapeteEntrada", g, new Vector3(Loc01Plan.FrontDoorX, 0.012f, WallFaceZ - 0.4f), new Vector3(1.0f, 0.024f, 0.6f), m.RugKitchen, false, false);
+            Loc01Props.Place("potted_plant_02", g, "PlantaPorta", new Vector3(Loc01Plan.FrontDoorX + 1.05f, 0f, WallFaceZ - 0.35f), 20f, 0.85f, true);
+            var pot = Loc01Props.Place("planter_pot_clay", g, "VasoPorta", new Vector3(Loc01Plan.FrontDoorX - 1.05f, 0f, WallFaceZ - 0.35f), 0f, 0.4f, true);
             var flowers = new F.CardBatch();
             for (int i = 0; i < 4; i++)
                 flowers.Cross(pot.position + new Vector3(Mathf.Lerp(-0.07f, 0.07f, i / 3f), 0.36f, (i % 2) * 0.05f), 0.35f, 0.4f, 35f * i, F.Cell(i % 4, 2, 2));
@@ -36,7 +36,7 @@ namespace Game.Editor
             // Floreiras sob as janelas da frente, com flores e tufos
             var box = new F.CardBatch();
             var rng = new System.Random(5);
-            foreach (float x in new[] { -9.0f, -1.5f })
+            foreach (float x in new[] { Loc01Plan.KitchenWindowX, Loc01Plan.LivingWindowX })
             {
                 var fl = Loc01Props.Place("planter_box_01", g, "Floreira", new Vector3(x, 0f, WallFaceZ - 0.3f), 0f, 0.42f, true);
                 for (int i = 0; i < 9; i++)
@@ -50,11 +50,11 @@ namespace Game.Editor
             box.Spawn(g, "FloresFloreira", F.Cutout("M_Folhagem_Flores", "flores.png", Color.white));
             // Luz da varanda, quente, sobre a porta (sem sombra)
             // A luminária em si (presa na parede) é montada pela fachada, dentro do grupo que some com a parede (ver BuildPorchLamp)
-            Loc01LightingBuilder.AddLight(g, "LuzVaranda", LightType.Point, new Vector3(-4f, 2.3f, WallFaceZ - 0.5f), Quaternion.identity, new Color(1f, 0.75f, 0.45f), 3.2f, 5f, 0f, false, 0);
+            Loc01LightingBuilder.AddLight(g, "LuzVaranda", LightType.Point, new Vector3(Loc01Plan.FrontDoorX, 2.3f, WallFaceZ - 0.5f), Quaternion.identity, new Color(1f, 0.75f, 0.45f), 3.2f, 5f, 0f, false, 0);
         }
 
         public const string PorchLampName = "LuminariaPorta";
-        public const float PorchLampX = -4f, PorchLampY = 2.45f;
+        public const float PorchLampX = Loc01Plan.FrontDoorX, PorchLampY = 2.45f;
 
         /// <summary>
         /// Luminária da porta: placa na parede, braço saindo para fora e cúpula com a lâmpada acesa pendurada. Fica DENTRO do grupo
@@ -68,7 +68,7 @@ namespace Game.Editor
             P.Cyl(lamp, "Haste", 0f, 0.045f, 0.23f, 0.01f, 0.07f, m.DarkMetal).GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             P.Cyl(lamp, "Cupula", 0f, 0.0f, 0.23f, 0.095f, 0.04f, m.Gold).GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var glow = Loc01Materials.Plain("M_Loc01_LampadaVaranda", new Color(1f, 0.9f, 0.65f), 0.3f);
-            glow.EnableKeyword("_EMISSION");
+            Loc01Materials.EnableEmission(glow);
             glow.SetColor("_EmissionColor", new Color(1.6f, 1.1f, 0.5f));
             P.Cyl(lamp, "Lampada", 0f, -0.07f, 0.23f, 0.06f, 0.1f, glow).GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -112,7 +112,7 @@ namespace Game.Editor
 
         static void BuildBike(Transform g, Loc01Materials m)
         {
-            var bike = P.At(g, BikeName, -7.4f, 0f, WallFaceZ - 0.3f);
+            var bike = P.At(g, BikeName, Loc01Plan.WestX + 1.0f, 0f, WallFaceZ - 0.3f);
             bike.localRotation = Quaternion.Euler(14f, 0f, 0f); // top inclinado para a parede (norte)
             var tire = m.Black;
             var rimMat = Loc01Materials.Plain("M_Bicicleta_Aro", new Color(0.5f, 0.52f, 0.55f), 0.5f, 0.7f);

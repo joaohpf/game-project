@@ -14,6 +14,8 @@ namespace Game.Editor
         public const string ExamineName = "Exame";
         public const string KeyLightName = "LuzExame";
         public const string PhotoPrototypeName = "FotoExamePrototipo";
+        // O close foi aprovado com FOV 32 a 3,2 m: com outra lente, a distância acompanha para o objeto ter o mesmo tamanho no mundo e na tela
+        public const float ReferenceDistance = 3.2f, ReferenceFieldOfView = 32f;
         public const float CardWidth = 0.25f, CardHeight = 0.2f, CardThickness = 0.008f; // proporção 5:4 igual à imagem (1000x800)
 
         public class Result
@@ -42,6 +44,7 @@ namespace Game.Editor
             so.FindProperty("viewCamera").objectReferenceValue = cam;
             so.FindProperty("keyLight").objectReferenceValue = light;
             so.FindProperty("vignette").objectReferenceValue = vignette;
+            so.FindProperty("distance").floatValue = ReferenceDistance * Mathf.Tan(ReferenceFieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return new Result { View = view, PhotoPrototype = BuildPhoto(go.transform) };

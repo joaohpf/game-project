@@ -10,7 +10,7 @@ namespace Game.Tests.EditMode
     /// <summary>Portas dos quartos do 2º andar (HingedDoor + DoorInteraction) e a luminária da porta que não pode flutuar.</summary>
     public class Loc01DoorTests : Loc01SceneFixture
     {
-        static readonly string[] DoorNames = { Loc01DoorBuilder.BedroomDoorName, Loc01DoorBuilder.NurseryDoorName, Loc01DoorBuilder.BathroomDoorName, Loc01DoorBuilder.StudyDoorName };
+        static readonly string[] DoorNames = { Loc01DoorBuilder.BedroomDoorName, Loc01DoorBuilder.BathroomDoorName, Loc01DoorBuilder.StudyDoorName };
 
         class FakeInput : IPrologueInput
         {
@@ -21,6 +21,8 @@ namespace Game.Tests.EditMode
             public int ChoicePressed => 0;
             public bool PointerHeld => false;
             public Vector2 PointerDelta => Vector2.zero;
+            public bool ClickPressed => false;
+            public Vector2 PointerPosition => Vector2.zero;
         }
 
         GameObject _probe;
@@ -51,7 +53,6 @@ namespace Game.Tests.EditMode
         void PlaceNear(string doorName, float dz = 0.8f) => _probe.transform.position = Find(doorName).position + new Vector3(0f, 0f, dz);
 
         [TestCase(Loc01DoorBuilder.BedroomDoorName)]
-        [TestCase(Loc01DoorBuilder.NurseryDoorName)]
         [TestCase(Loc01DoorBuilder.BathroomDoorName)]
         [TestCase(Loc01DoorBuilder.StudyDoorName)]
         public void QuartoTemPortaComDobradicaEInteracaoFechada(string name)
@@ -81,9 +82,9 @@ namespace Game.Tests.EditMode
         [Test]
         public void PromptAbrirDepoisFecharEVazioLonge()
         {
-            var d = Door(Loc01DoorBuilder.NurseryDoorName);
+            var d = Door(Loc01DoorBuilder.StudyDoorName);
             Assert.AreEqual("", DoorInteraction.CurrentPrompt, "longe: sem prompt");
-            PlaceNear(Loc01DoorBuilder.NurseryDoorName);
+            PlaceNear(Loc01DoorBuilder.StudyDoorName, 0.6f); // a do casal fica quase em frente
             Assert.AreEqual("[E] Abrir", DoorInteraction.CurrentPrompt);
             d.Toggle();
             Assert.AreEqual("[E] Fechar", DoorInteraction.CurrentPrompt);

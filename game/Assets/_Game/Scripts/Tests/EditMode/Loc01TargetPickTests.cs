@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
         static System.Collections.Generic.HashSet<PrologueTarget> PickedAlong(float z)
         {
             var found = new System.Collections.Generic.HashSet<PrologueTarget>();
-            for (float x = -3.2f; x <= 0.2f; x += 0.02f) found.Add(PrologueTargetPoint.Nearest(Points, new Vector3(x, 0f, z)));
+            for (float x = Loc01Plan.CoffeeTableX - 1.7f; x <= Loc01Plan.CoffeeTableX + 1.7f; x += 0.02f) found.Add(PrologueTargetPoint.Nearest(Points, new Vector3(x, 0f, z)));
             return found;
         }
 

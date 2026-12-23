@@ -15,38 +15,21 @@ namespace Game.Tests.EditMode
 {
     public class Loc01HouseBuilderTests
     {
-        Scene _scene;
-        Color _ambient;
-        AmbientMode _ambientMode;
-        bool _fog;
-        Color _fogColor;
-        float _fogDensity;
-        FogMode _fogMode;
-
+        // cópia limpa por teste (abrir a cena salva leva menos de 1 s; montar do zero a cada teste levava ~5 s)
         [SetUp]
-        public void SetUp()
-        {
-            // O builder mexe em RenderSettings (global): guarda para restaurar
-            _ambient = RenderSettings.ambientLight;
-            _ambientMode = RenderSettings.ambientMode;
-            _fog = RenderSettings.fog;
-            _fogColor = RenderSettings.fogColor;
-            _fogDensity = RenderSettings.fogDensity;
-            _fogMode = RenderSettings.fogMode;
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Loc01HouseBuilder.BuildInto(_scene);
-        }
+        public void SetUp() => Loc01SceneCache.Open();
 
-        [TearDown]
-        public void TearDown()
+        [OneTimeTearDown]
+        public void TearDown() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        [Test]
+        public void monta_do_zero_pelo_builder()
         {
-            RenderSettings.ambientMode = _ambientMode;
-            RenderSettings.ambientLight = _ambient;
-            RenderSettings.fog = _fog;
-            RenderSettings.fogColor = _fogColor;
-            RenderSettings.fogDensity = _fogDensity;
-            RenderSettings.fogMode = _fogMode;
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Loc01HouseBuilder.BuildInto(scene);
+            Find(Loc01HouseBuilder.RootName);
+            Find(Loc01KitchenBuilder.FridgeName);
+            Find(Loc01HouseBuilder.CameraName);
         }
 
         static Transform Find(string name)
@@ -57,41 +40,44 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void Floors_MatchGodotSizeAndPosition()
+        public void Floors_FollowThePlan()
         {
             var kitchen = Find(Loc01StructureBuilder.FloorKitchenName);
             var living = Find(Loc01StructureBuilder.FloorLivingName);
-            Assert.AreEqual(new Vector3(7f, 0.1f, 10f), kitchen.localScale);
-            Assert.AreEqual(-8.5f, kitchen.position.x, 0.001f);
-            Assert.AreEqual(new Vector3(7f, 0.1f, 10f), living.localScale);
-            Assert.AreEqual(-1.5f, living.position.x, 0.001f);
+            const float split = Loc01Plan.KitchenLivingX;
+            Assert.AreEqual(new Vector3(split - Loc01Plan.WestX, 0.1f, Loc01Plan.Depth), kitchen.localScale);
+            Assert.AreEqual((Loc01Plan.WestX + split) / 2f, kitchen.position.x, 0.001f);
+            Assert.AreEqual(new Vector3(Loc01Plan.EastX - split, 0.1f, Loc01Plan.Depth), living.localScale);
+            Assert.AreEqual((split + Loc01Plan.EastX) / 2f, living.position.x, 0.001f);
         }
 
         [Test]
-        public void Walls_BackEastAndFront_HaveGodotSizes()
+        public void Walls_BackEastAndFront_FollowThePlan()
         {
             var north = Find(Loc01StructureBuilder.WallNorthName);
             var west = Find(Loc01StructureBuilder.WallWestName);
             Assert.AreEqual(3f, north.localScale.y, 0.001f);
-            Assert.AreEqual(5f, north.position.z, 0.001f);
+            Assert.AreEqual(Loc01Plan.BackZ, north.position.z, 0.001f);
             Assert.AreEqual(3f, west.localScale.y, 0.001f);
-            Assert.AreEqual(-12f, west.position.x, 0.001f);
+            Assert.AreEqual(Loc01Plan.WestX, west.position.x, 0.001f);
 
-            // Leste: dois trechos de 3 m com vão de porta de 3,2 m e verga
+            // Leste: dois trechos com o vão de porta e a verga
             var eastN = Find(Loc01StructureBuilder.WallEastNorthName);
             var eastS = Find(Loc01StructureBuilder.WallEastSouthName);
             var lintel = Find(Loc01StructureBuilder.WallEastLintelName);
-            Assert.AreEqual(new Vector3(0.3f, 3f, 3.55f), eastN.localScale);
-            Assert.AreEqual(2f, eastN.position.x, 0.001f);
-            Assert.AreEqual(3.375f, eastN.position.z, 0.001f);
-            Assert.AreEqual(-3.375f, eastS.position.z, 0.001f);
-            Assert.AreEqual(new Vector3(0.3f, 0.75f, 3.2f), lintel.localScale);
+            float side = Loc01Plan.BackZ + Loc01Plan.HalfWall - Loc01Plan.EastDoorWidth / 2f;
+            float sideZ = Loc01Plan.EastDoorWidth / 2f + side / 2f;
+            Assert.AreEqual(side, eastN.localScale.z, 0.001f);
+            Assert.AreEqual(Loc01Plan.EastX, eastN.position.x, 0.001f);
+            Assert.AreEqual(sideZ, eastN.position.z, 0.001f);
+            Assert.AreEqual(-sideZ, eastS.position.z, 0.001f);
+            Assert.AreEqual(new Vector3(0.3f, 0.75f, Loc01Plan.EastDoorWidth), lintel.localScale);
             Assert.AreEqual(2.625f, lintel.position.y, 0.001f);
 
-            // Sul (frente): 14,3 x 3 em z=-5
+            // Sul (frente)
             var south = Find(Loc01FacadeBuilder.FrontWallSouthName);
-            Assert.AreEqual(new Vector3(14.3f, 3f, 0.3f), south.localScale);
-            Assert.AreEqual(-5f, south.position.z, 0.001f);
+            Assert.AreEqual(new Vector3(Loc01Plan.Width + 0.3f, 3f, 0.3f), south.localScale);
+            Assert.AreEqual(Loc01Plan.FrontZ, south.position.z, 0.001f);
             Assert.IsNotNull(Find("JanelaCozinha"));
             Assert.IsNotNull(Find("JanelaSala"));
             Assert.IsNotNull(Find("PortaDaFrente"));
@@ -113,15 +99,15 @@ namespace Game.Tests.EditMode
             var slab = Find(Loc01UpperBuilder.SlabName);
             Assert.AreEqual(4, slab.childCount);
             foreach (Transform piece in slab) Assert.AreEqual(3.01f, piece.position.y, 0.001f);
-            Assert.AreEqual(14.6f, Find("LajeOeste").localScale.x + Loc01StairBuilder.Width + Find("LajeLeste").localScale.x, 0.001f);
+            Assert.AreEqual(Loc01Plan.Width + 0.6f, Find("LajeOeste").localScale.x + Loc01StairBuilder.Width + Find("LajeLeste").localScale.x, 0.001f);
             Assert.IsNotNull(Find(Loc01FacadeBuilder.RoofName));
             Assert.IsNotNull(Find("TelhaSul"));
             Assert.IsNotNull(Find("TelhaNorte"));
             Assert.IsNotNull(Find("Cumeeira"));
             var gable = Find("Frontao").GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(2.2f, gable.bounds.size.y, 0.001f);
-            Assert.AreEqual(9.8f, gable.bounds.size.z, 0.001f);
-            Assert.AreEqual(13.8f, gable.bounds.size.x, 0.001f);
+            Assert.AreEqual(Loc01FacadeBuilder.GableHeight, gable.bounds.size.y, 0.001f);
+            Assert.AreEqual(Loc01Plan.Depth - 0.2f, gable.bounds.size.z, 0.001f);
+            Assert.AreEqual(Loc01Plan.Width - 0.2f, gable.bounds.size.x, 0.001f);
         }
 
         [Test]
@@ -143,7 +129,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, feetY, 0.1f);
             Assert.AreEqual(0f, sprite.eulerAngles.x, 0.01f);
             Assert.IsNotNull(sprite.GetComponent<YBillboard>());
-            Assert.AreEqual("Universal Render Pipeline/Unlit", sprite.GetComponent<MeshRenderer>().sharedMaterial.shader.name);
+            Assert.AreEqual(Loc01SpriteCharacter.SpriteShaderName, sprite.GetComponent<MeshRenderer>().sharedMaterial.shader.name);
         }
 
         [Test]
@@ -187,11 +173,11 @@ namespace Game.Tests.EditMode
         [Test]
         public void TextureTiling_FollowsWorldSizeNotObjectSize()
         {
-            // UV em metros: a parede de 14,3 m e a de 10,3 m têm extensões de UV proporcionais ao tamanho real
+            // UV em metros: a parede norte e a oeste têm extensões de UV proporcionais ao tamanho real
             float north = UvExtent(Find(Loc01StructureBuilder.WallNorthName).GetComponent<MeshFilter>().sharedMesh);
             float west = UvExtent(Find(Loc01StructureBuilder.WallWestName).GetComponent<MeshFilter>().sharedMesh);
-            Assert.AreEqual(14.3f, north, 0.05f);
-            Assert.AreEqual(10.3f, west, 0.05f);
+            Assert.AreEqual(Loc01Plan.Width + 0.3f, north, 0.05f);
+            Assert.AreEqual(Loc01Plan.Depth + 0.3f, west, 0.05f);
         }
 
         static float UvExtent(Mesh mesh)
@@ -215,8 +201,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void Furniture_DoesNotBlockEastDoorway()
         {
-            // Vão da porta leste: x ~ 2, |z| < 1,6 (com folga de 0,5 m para dentro e para fora)
-            var doorway = new Rect(1.5f, -1.6f, 1f, 3.2f);
+            // Vão da porta leste, com folga de 0,5 m para dentro e para fora
+            var doorway = new Rect(Loc01Plan.EastX - 0.5f, -Loc01Plan.EastDoorWidth / 2f, 1f, Loc01Plan.EastDoorWidth);
             foreach (var c in SolidFurnitureColliders())
                 Assert.IsFalse(FootprintOverlaps(c, doorway), "Móvel bloqueia a porta leste: " + c.name);
         }
@@ -224,10 +210,10 @@ namespace Game.Tests.EditMode
         [Test]
         public void KitchenTable_SitsWhereTheStairWasAndLeavesStairFootprintFree()
         {
-            // Mesa no lugar antigo da escada (x -7,8; z -1,9) e nenhum móvel sólido na pegada da escada nova (com folga de 0,3 m e a entrada pelo sul)
+            // Mesa no lugar da planta e nenhum móvel sólido na pegada da escada (com folga de 0,3 m e a entrada pelo sul)
             var table = Find(Loc01KitchenBuilder.TableName);
-            Assert.AreEqual(-7.8f, table.position.x, 0.01f);
-            Assert.AreEqual(-1.9f, table.position.z, 0.01f);
+            Assert.AreEqual(Loc01Plan.TableX, table.position.x, 0.01f);
+            Assert.AreEqual(Loc01Plan.TableZ, table.position.z, 0.01f);
             var o = Loc01StairBuilder.Opening;
             var area = new Rect(o.x - 0.3f, o.y - 1.0f, o.width + 0.6f, o.height + 1.0f);
             foreach (var c in SolidFurnitureColliders())

@@ -251,19 +251,17 @@ namespace Game.Editor
             float tz = -sd / 2f - 0.04f;
             P.Cyl(g, "Torneira", ox, 1.0f, tz, 0.014f, 0.2f, y.Metal);
             P.GBox(g, "BicoTorneira", ox, 1.17f, tz + 0.09f, 0.022f, 0.022f, 0.18f, y.Metal);
-            // Portas pintadas de verde (como o portão), com puxadores
+            // Portas de moldura, no jeito da cozinha, no verde do portão
+            var doors = new Loc01KitchenFinish.Materials { Door = y.GatePaint, Gap = y.Charcoal, Brass = y.Skewer };
             for (int i = 0; i < 2; i++)
-            {
-                float cx = xr0 + 0.25f + i * 0.5f;
-                P.GBox(g, "Porta" + (i + 1), cx, 0.4f, prof / 2f - 0.01f, 0.46f, 0.66f, 0.03f, y.GatePaint);
-                P.GBox(g, "Puxador" + (i + 1), i == 0 ? cx - 0.18f : cx + 0.18f, 0.62f, prof / 2f + 0.03f, 0.016f, 0.016f, 0.04f, y.SteelBlack);
-            }
+                Loc01KitchenFinish.Door(g, doors, i + 1, xr0 + 0.25f + i * 0.5f, 0.43f, 0.48f, 0.68f, prof / 2f - 0.02f, i == 0 ? -1 : 1, 0.6f);
             // Em cima: tábua com limões e cebola, refrigerante
             var board = Loc01Props.Place("wooden_cutting_board", g, "TabuaDeCorte", P.G(0.62f, 0.91f, 0f), 8f, 0.03f);
             Loc01Props.Place("food_lime_01", board, "Limao1", new Vector3(-0.1f, 0.03f, 0f), 30f, 0.05f);
             Loc01Props.Place("food_lime_01", board, "Limao2", new Vector3(0.02f, 0.03f, 0.03f), 80f, 0.05f);
             Loc01Props.Place("yellow_onion", board, "Cebola", new Vector3(0.1f, 0.03f, -0.02f), 40f, 0.07f);
             Loc01YardTableBuilder.Bottle(g, "Refrigerante", P.G(-0.75f, 0.91f, 0.1f), 0.04f, 0.3f, y.Soda, y.CapRed);
+            Loc01BarbecueToolsBuilder.Build(yard, g, house, y);
         }
     }
 }

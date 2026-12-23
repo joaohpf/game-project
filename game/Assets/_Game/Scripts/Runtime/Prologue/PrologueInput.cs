@@ -47,6 +47,8 @@ namespace Game.Prologue
         public bool AdvancePressed => _advance.WasPressedThisFrame();
         public bool PointerHeld => _drag.IsPressed();
         public Vector2 PointerDelta => _delta.ReadValue<Vector2>();
+        public bool ClickPressed => _drag.WasPressedThisFrame();
+        public Vector2 PointerPosition => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 
         public int ChoicePressed
         {

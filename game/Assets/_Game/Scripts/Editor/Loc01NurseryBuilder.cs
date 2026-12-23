@@ -4,7 +4,8 @@ using P = Game.Editor.Loc01Prims;
 namespace Game.Editor
 {
     /// <summary>
-    /// Quartinho do bebê (nordeste do 2º andar), em pintura/obra: lona no chão, parede pela metade, latas de tinta,
+    /// Quartinho do bebê, em pintura/obra. Guardado para quando o cômodo for revelado na história (hoje nada o monta; como reabrir: ver
+    /// SealNursery em Loc01UpperBuilder): lona no chão, parede pela metade, latas de tinta,
     /// escada de pintor, berço desmontado (painéis e caixas) e luz de obra. O Daniel pinta aqui no prólogo.
     /// </summary>
     public static class Loc01NurseryBuilder
@@ -13,9 +14,12 @@ namespace Game.Editor
         public const string LadderName = "EscadaPintor";
         const float Y0 = Loc01Util.UpperFloorY;
 
-        public static void Build(Transform upper, Loc01Materials m)
+        public static Transform Build(Transform upper, Loc01Materials m)
         {
             var room = Loc01Util.Group(RoomName, upper);
+            // Os móveis foram montados em volta de (-1,45; 3,0); o grupo vai para o cômodo atual (falta rearrumar para o tamanho dele)
+            var target = Loc01Plan.Nursery.center;
+            room.localPosition = new Vector3(target.x + 1.45f, 0f, target.y - 3.0f);
             BuildDropCloth(room, m);
             BuildHalfPaintedWall(room, m);
             BuildPaintStuff(room, m);
@@ -33,6 +37,7 @@ namespace Game.Editor
 
             Loc01DetailBuilder.Switch(room, m, new Vector3(-3.5f, Y0 + 1.2f, 1.47f), 0f);
             Loc01DetailBuilder.Socket(room, m, new Vector3(0.6f, Y0 + 0.3f, 4.55f), 180f);
+            return room;
         }
 
         static void BuildDropCloth(Transform room, Loc01Materials m)

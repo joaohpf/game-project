@@ -23,12 +23,25 @@ namespace Game.Props
 
         static readonly List<DoorInteraction> All = new List<DoorInteraction>();
 
+        // Uma entrada real só para todas as portas: criada pela primeira que precisa e liberada quando a última sai
+        static PrologueInput _sharedInput;
+        static int _sharedUsers;
+
+        /// <summary>Sem domain reload os estáticos sobrevivem entre um Play e outro: começa sempre do zero.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSharedInput()
+        {
+            _sharedInput?.Dispose();
+            _sharedInput = null;
+            _sharedUsers = 0;
+        }
+
         [SerializeField] Collider blocker;       // colisor da folha (ligado só com a porta fechada)
         [SerializeField] Transform interactPoint; // centro do vão, onde se mede a distância
 
         HingedDoor _door;
         Transform _player;
-        PrologueInput _ownInput;
+        bool _usesSharedInput;
 
         /// <summary>Entrada do E (nos testes, uma falsa). Se nula em Play, cria a real.</summary>
         public IPrologueInput Input { get; set; }
@@ -70,15 +83,31 @@ namespace Game.Props
 
         void Start()
         {
-            if (Application.isPlaying && Input == null)
-            {
-                _ownInput = new PrologueInput();
-                _ownInput.Enable();
-                Input = _ownInput;
-            }
+            if (Application.isPlaying && Input == null) Input = AcquireSharedInput();
         }
 
-        void OnDestroy() => _ownInput?.Dispose();
+        void OnDestroy() => ReleaseSharedInput();
+
+        IPrologueInput AcquireSharedInput()
+        {
+            if (_sharedInput == null)
+            {
+                _sharedInput = new PrologueInput();
+                _sharedInput.Enable();
+            }
+            _usesSharedInput = true;
+            _sharedUsers++;
+            return _sharedInput;
+        }
+
+        void ReleaseSharedInput()
+        {
+            if (!_usesSharedInput) return;
+            _usesSharedInput = false;
+            if (--_sharedUsers > 0) return;
+            _sharedInput?.Dispose();
+            _sharedInput = null;
+        }
 
         void Update() => Tick();
 

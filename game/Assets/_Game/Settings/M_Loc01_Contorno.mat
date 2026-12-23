@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Espessura: 1
-    - _Forca: 0.85
+    - _Forca: 0.2
     - _LimiarNormal: 0.55
     - _LimiarProfundidade: 0.012
     m_Colors:

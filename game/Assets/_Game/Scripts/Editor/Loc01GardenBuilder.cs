@@ -20,11 +20,11 @@ namespace Game.Editor
         /// <summary>Onde NÃO pode nascer folhagem: piso interno da casa, cimento do quintal, calçada/rua, caminho da porta da frente e muros.</summary>
         public static bool Blocked(float x, float z)
         {
-            if (x > -12.5f && x < 2.5f && z > -5.5f && z < 5.5f) return true;                       // casa
+            if (x > Loc01Plan.WestX - 0.5f && x < Loc01Plan.EastX + 0.5f && z > Loc01Plan.FrontZ - 0.5f && z < Loc01Plan.BackZ + 0.5f) return true; // casa
             if (x >= 2.0f && x <= 16.5f && z > -5.2f && z < 5.3f && z > Loc01YardBuilder.ConcreteSouthEdgeZ(Mathf.Clamp(x, 2.1f, 16.3f)) - 0.15f) return true; // cimento
             if (x > 15.7f && x < 16.6f && z > -5.3f && z < 5.3f) return true;                        // muro leste e portão
             if (z < -7.6f) return true;                                                                // calçada e rua
-            if (x > -5.3f && x < -2.7f && z < -5.2f) return true;                                      // caminho da porta
+            if (Mathf.Abs(x - Loc01Plan.FrontDoorX) < 1.3f && z < Loc01Plan.FrontZ - 0.2f) return true;   // caminho da porta
             return false;
         }
 
@@ -48,9 +48,9 @@ namespace Game.Editor
             var areas = new[]
             {
                 (2.6f, 15.4f, -4.7f, -2.5f, 60, 14),    // faixa de grama do quintal, junto ao muro sul
-                (-12.6f, 2.8f, -8.0f, -5.5f, 90, 40),   // frente da casa
-                (-16f, -12.6f, -8.0f, 8.0f, 90, 20),    // lateral oeste
-                (-12.6f, 17f, 5.6f, 8.0f, 150, 36),     // atrás dos muros do norte
+                (-12.6f, 2.8f, -8.0f, Loc01Plan.FrontZ - 0.5f, 90, 40),   // frente da casa
+                (-16f, Loc01Plan.WestX - 0.6f, -8.0f, 8.0f, 90, 20),    // lateral oeste
+                (-12.6f, 17f, Loc01Plan.BackZ + 0.6f, 8.0f, 150, 36),     // atrás da casa e dos muros do norte
                 (16.8f, 20f, -8.0f, 8.0f, 60, 12)       // depois do portão
             };
             foreach (var (x0, x1, z0, z1, nt, nf) in areas)

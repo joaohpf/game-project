@@ -4,7 +4,7 @@ using P = Game.Editor.Loc01Prims;
 namespace Game.Editor
 {
     /// <summary>
-    /// Mesa do churrasco (3,0 x 1,1 m, toalha xadrez, vinagrete, pão, limões, bebidas, pratos e copos), seis cadeiras de plástico,
+    /// Mesa do churrasco (3,0 x 1,1 m, toalha xadrez, vinagrete, pão, limões, bebidas e os lugares postos), seis cadeiras de plástico,
     /// caixa de som (boombox sobre dois engradados) e caixa térmica. Posições do quintal.tscn do Godot (Z invertido; giros: heading = 180 - yaw do Godot).
     /// </summary>
     public static class Loc01YardTableBuilder
@@ -13,14 +13,14 @@ namespace Game.Editor
         public const string ChairName = "CadeiraPlastico";
         public const string SoundBoxName = "CaixaDeSom";
         public const string CoolerName = "CaixaTermica";
-        const float TopY = 0.792f; // topo da toalha
+        const float TopY = Loc01TableSetBuilder.TopY;
 
         public static void Build(Transform yard, Loc01Materials house, Loc01YardMaterials y)
         {
             BuildTable(yard, house, y);
             BuildChairs(yard);
             BuildSoundBox(yard);
-            BuildCooler(yard, y);
+            Loc01TableSetBuilder.Cooler(yard, y);
         }
 
         static void BuildTable(Transform yard, Loc01Materials house, Loc01YardMaterials y)
@@ -32,42 +32,33 @@ namespace Game.Editor
                 foreach (float gz in new[] { -0.45f, 0.45f })
                     P.GBox(g, "Perna", sx, 0.36f, gz, 0.07f, 0.72f, 0.07f, house.WoodDark);
             P.GBox(g, "Travessa", 0f, 0.6f, 0f, 2.7f, 0.06f, 0.05f, house.WoodDark);
-            P.GBox(g, "Toalha", 0f, 0.781f, 0f, 3.14f, 0.012f, 1.16f, y.Checker);
+            Loc01TableSetBuilder.Cloth(g, y.Checker);
+            Loc01TableSetBuilder.Places(g, house, y);
 
             // Três tigelas de vinagrete
-            float[] bx = { -1.05f, -0.05f, 0.95f }, bz = { -0.05f, -0.08f, -0.05f };
+            float[] bx = { -1.05f, -0.05f, 0.95f }, bz = { -0.04f, -0.035f, -0.035f };
             for (int i = 0; i < 3; i++)
             {
-                var bowl = Loc01Props.Place("wooden_bowl_01", g, "Tigela" + (i + 1), P.G(bx[i], TopY, bz[i]), i * 37f, 0.085f + 0.004f * i);
-                var v = P.Cyl(bowl, "Vinagrete", 0f, 0.06f, 0f, 0.075f, 0.02f, y.Vinaigrette);
+                float h = 0.055f + 0.002f * i;
+                var bowl = Loc01Props.Place("wooden_bowl_01", g, "Tigela" + (i + 1), P.G(bx[i], TopY, bz[i]), i * 90f, h);
+                var v = P.Cyl(bowl, "Vinagrete", 0f, h * 0.7f, 0f, h * 0.88f, 0.014f, y.Vinaigrette);
                 Object.DestroyImmediate(v.GetComponent<Collider>());
             }
             // Cesta com três pães
-            var basket = Loc01Props.Place("wicker_basket_01", g, "CestaDePao", P.G(-0.5f, TopY, 0.3f), 20f, 0.12f);
+            var basket = Loc01Props.Place("wicker_basket_01", g, "CestaDePao", P.G(-0.31f, TopY, 0.28f), 0f, 0.09f);
             string[] bun = { "01", "02", "03" };
             for (int i = 0; i < 3; i++)
-                Loc01Props.Place("hamburger_buns", basket, "Pao" + (i + 1), new Vector3(-0.07f + 0.06f * i, 0.04f, i == 1 ? 0.03f : -0.03f), 70f * i, 0.05f, false, null, "_" + bun[i]);
+                Loc01Props.Place("hamburger_buns", basket, "Pao" + (i + 1), new Vector3(-0.07f + 0.06f * i, 0.03f, i == 1 ? 0.03f : -0.03f), 70f * i, 0.05f, false, null, "_" + bun[i]);
             // Tábua com limões e cebola
             var board = Loc01Props.Place("wooden_cutting_board", g, "TabuaLimoes", P.G(0.3f, TopY, 0.29f), 6f, 0.03f);
             Loc01Props.Place("food_lime_01", board, "Limao1", new Vector3(-0.1f, 0.03f, 0f), 0f, 0.05f);
             Loc01Props.Place("food_lime_01", board, "Limao2", new Vector3(-0.03f, 0.03f, -0.04f), 60f, 0.05f);
             Loc01Props.Place("yellow_onion", board, "Cebola", new Vector3(0.09f, 0.03f, 0.01f), 20f, 0.07f);
-            // Bebidas, jarra, copos e pratos
-            Bottle(g, "Cerveja1", P.G(1.2f, TopY, -0.32f), 0.03f, 0.24f, y.Beer, y.CapRed);
-            Bottle(g, "Cerveja2", P.G(1.3f, TopY, -0.2f), 0.03f, 0.24f, y.Beer, y.CapRed);
+            // Bebidas e jarra
+            Bottle(g, "Cerveja1", P.G(1.38f, TopY, -0.3f), 0.03f, 0.24f, y.Beer, y.CapRed);
+            Bottle(g, "Cerveja2", P.G(1.37f, TopY, -0.13f), 0.03f, 0.24f, y.Beer, y.CapRed);
             Bottle(g, "Refrigerante", P.G(1.38f, TopY, 0.3f), 0.04f, 0.3f, y.Soda, y.CapRed);
-            Loc01Props.Place("jug_01", g, "Jarra", P.G(0.9f, TopY, 0.32f), 20f, 0.24f);
-            float[] cx = { -0.75f, -0.6f, 0.4f, 0.55f }, cz = { -0.3f, -0.34f, -0.3f, -0.34f };
-            for (int i = 0; i < 4; i++)
-            {
-                var cup = P.Cyl(g, "Copo" + (i + 1), cx[i], TopY + 0.045f, cz[i], 0.035f, 0.09f, house.Porcelain);
-                Object.DestroyImmediate(cup.GetComponent<Collider>());
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                var plate = P.Cyl(g, "Prato" + (i + 1), -1.12f + 0.01f * i, TopY + 0.008f + 0.009f * i, 0.3f, 0.12f, 0.016f, house.Porcelain);
-                Object.DestroyImmediate(plate.GetComponent<Collider>());
-            }
+            Loc01Props.Place("jug_01", g, "Jarra", P.G(0.6f, TopY, 0.03f), 0f, 0.2f);
         }
 
         /// <summary>Garrafa simples: corpo cilíndrico, ombro e tampinha. 'pos' é o ponto da base.</summary>
@@ -111,13 +102,5 @@ namespace Game.Editor
             Loc01Props.Place("boombox", g, "Boombox", new Vector3(0f, 0.508f, 0.02f), 180f, 0.3f);
         }
 
-        static void BuildCooler(Transform yard, Loc01YardMaterials y)
-        {
-            var g = P.Furniture(yard, CoolerName, 12.6f, 1.4f, -14f);
-            P.Solid(g, 0f, 0.2f, 0f, 0.6f, 0.4f, 0.42f);
-            Loc01Util.Box("Corpo", g, new Vector3(0f, 0.15f, 0f), new Vector3(0.58f, 0.3f, 0.4f), y.Cooler);
-            Loc01Util.Box("Tampa", g, new Vector3(0f, 0.34f, 0f), new Vector3(0.6f, 0.08f, 0.42f), y.CoolerLid);
-            Loc01Util.Box("Alca", g, new Vector3(0f, 0.395f, 0f), new Vector3(0.22f, 0.03f, 0.05f), y.CoolerLid, false, false);
-        }
     }
 }

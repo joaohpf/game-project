@@ -41,6 +41,12 @@ Shader "Game/Contorno"
                 return LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
             }
 
+            bool Sprite(float3 normal)
+            {
+                float length2 = dot(normal, normal);
+                return length2 > 0.01 && length2 < 0.2;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -68,6 +74,8 @@ Shader "Game/Contorno"
                 float bordaNormal = smoothstep(_LimiarNormal * 0.6, _LimiarNormal, difNormal);
 
                 float borda = saturate(max(bordaProfundidade, bordaNormal)) * _Forca;
+                // Personagens (Game/SpriteLit) escrevem uma normal curta: a folha já tem o contorno dela, não somar outro por cima
+                if (Sprite(n) || Sprite(SampleSceneNormals(uvR)) || Sprite(SampleSceneNormals(uvL)) || Sprite(SampleSceneNormals(uvU)) || Sprite(SampleSceneNormals(uvD))) borda = 0;
                 return half4(lerp(cor.rgb, _CorContorno.rgb, borda), cor.a);
             }
             ENDHLSL

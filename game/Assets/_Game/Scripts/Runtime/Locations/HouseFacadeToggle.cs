@@ -17,6 +17,8 @@ namespace Game.Locations
     /// 2º andar: some só o telhado e as paredes da frente do 2º andar viram versão cortada (as do térreo ficam inteiras).
     /// "Esconder" mantém as sombras (ShadowsOnly), então o telhado e a laje continuam bloqueando a luz; renderers
     /// sem sombra são desligados. As colisões nunca mudam.
+    /// Desempenho: no 2º andar o miolo do térreo não é desenhado (a laje o esconde) e, em cada andar, as luzes com sombra do outro
+    /// são desligadas (a laje barra a luz delas, mas o mapa de sombra custava do mesmo jeito).
     /// Só reaplica quando o nível muda (renderers por grupo ficam em cache) e o limiar de subida/descida tem histerese.
     /// </summary>
     [RequireComponent(typeof(BoxCollider))]
@@ -32,6 +34,8 @@ namespace Game.Locations
         [SerializeField] GameObject[] upperFloor;       // 2º andar sem as paredes da frente (inclui o guarda-corpo do vão da escada)
         [SerializeField] GameObject[] upperFront;       // paredes da frente do 2º andar, inteiras
         [SerializeField] GameObject[] upperFrontCut;    // as mesmas, cortadas
+        [SerializeField] GameObject[] groundInterior;   // móveis do térreo: só aparecem pelo corte do próprio térreo ou de fora
+        [SerializeField] Light[] groundLights, upperLights; // luzes com sombra de cada andar
         [SerializeField] Transform player;              // quem define o andar (o Daniel); no Start calcula o estado inicial
         [SerializeField] float upThresholdY = 2.7f;     // pé acima disso = sobe para o 2º andar
         [SerializeField] float downThresholdY = 2.5f;   // pé abaixo disso = desce para o térreo (histerese)
@@ -128,6 +132,11 @@ namespace Game.Locations
                 bool visible = IsGroupVisible(GroupNames[i], level);
                 foreach (var e in _cache[i]) Apply(e, visible);
             }
+            // forceRenderingOff não mexe em enabled nem no modo de sombra: brilhos e transparência continuam donos deles
+            foreach (var go in groundInterior ?? new GameObject[0])
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = level == HouseLevel.Upper;
+            foreach (var l in groundLights ?? new Light[0]) l.enabled = level != HouseLevel.Upper;
+            foreach (var l in upperLights ?? new Light[0]) l.enabled = level != HouseLevel.Ground;
         }
 
         GameObject[] GroupObjects(int index)
@@ -182,7 +191,7 @@ namespace Game.Locations
         /// <summary>O renderer aparece na tela? (ShadowsOnly e desligado contam como escondido.)</summary>
         public static bool IsVisible(Renderer r)
         {
-            return r.enabled && r.shadowCastingMode != ShadowCastingMode.ShadowsOnly;
+            return r.enabled && !r.forceRenderingOff && r.shadowCastingMode != ShadowCastingMode.ShadowsOnly;
         }
     }
 }

@@ -10,8 +10,6 @@ namespace Game.Editor
     /// </summary>
     public static class Loc01Foliage
     {
-        public static readonly Rect FullUV = new Rect(0f, 0f, 1f, 1f);
-
         /// <summary>Material URP Lit com recorte de alfa (sem sombra dura nas bordas), dupla face, sem brilho. Liga alfa-como-transparência na textura.</summary>
         public static Material Cutout(string name, string texFile, Color tint)
         {

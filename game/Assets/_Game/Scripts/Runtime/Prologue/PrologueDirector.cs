@@ -18,7 +18,7 @@ namespace Game.Prologue
     /// </summary>
     public partial class PrologueDirector : MonoBehaviour
     {
-        public const float LivingRoomMinX = -5.5f;     // a partir daqui o Daniel está na sala (cozinha vai até ~-6)
+        public float LivingRoomMinX => livingRoomMinX;
         public const float WalkedDistance = 0.4f;      // quanto andar para a dica de andar sumir
         public const float FlipHoldSeconds = 0.35f;    // tempo com o verso à vista para contar como "virou"
         public const float InputGraceSeconds = 0.25f;  // ignora E/F logo depois de trocar de passo (o mesmo toque que fechou a fala)
@@ -38,8 +38,11 @@ namespace Game.Prologue
         [SerializeField] Transform eastDoorEntry;
         [SerializeField] PrologueTargetPoint[] targets;
         [SerializeField] PulseGlow[] glows;
-        [SerializeField] SetaSelecao seta; // setinha sobre o objeto da mesa que o F vai examinar
+        [SerializeField] SelectionArrow arrow; // setinha e nome sobre o objeto da mesa que o F vai examinar
+        [SerializeField] SelectionOutline outline;
         [SerializeField] Transform notes; // grupo dos bilhetes na porta da geladeira (close 3D com F)
+        [SerializeField] Transform[] noteSheets; // os bilhetes do grupo que dá para clicar (sem os ímãs)
+        [SerializeField] float livingRoomMinX = -2.1f; // divisa cozinha/sala: daqui para leste está na sala (gravado pelo builder)
         [SerializeField] Transform badge;
         [SerializeField] Transform phone;
         [SerializeField] Transform photoPrototype;
@@ -53,9 +56,12 @@ namespace Game.Prologue
         PrologueTarget _near;
         Vector3 _stepStartPosition;
         float _ignoreInputUntil, _backHeld;
+        PrologueTargetPoint[] _glowPoints; // ponto de cada brilho, na mesma ordem de glows
 
         public PrologueFlow Flow => _flow;
         public StoryState State => _state;
+        Game.Cameras.FollowCamera _follow;
+
         public bool HasBeer => _flow != null && _flow.HasBeer;
         public IPrologueInput Input => _inputOverride ?? _input;
 
@@ -71,6 +77,7 @@ namespace Game.Prologue
             _flow.StepChanged += OnStepChanged;
             _flow.BeerPicked += PickBeer;
             _flow.NotesViewChanged += OnNotesView;
+            _flow.NoteZoomChanged += OnNoteZoom;
             RegisterCommands();
         }
 
@@ -79,7 +86,7 @@ namespace Game.Prologue
             _input.Enable();
             presenter.Input = Input;
             examine.Input = Input;
-            
+
             if (runner.LineProvider is LineProviderBehaviour provider) provider.LocaleCode = Locale;
             if (runner.LineProvider is BuiltinLocalisedLineProvider builtin) builtin.AssetLocaleCode = Locale;
             foreach (var g in glows) g.SetOn(false);
@@ -88,13 +95,18 @@ namespace Game.Prologue
             if (autoStart) _flow.Begin();
         }
 
-        void OnDestroy() => _input?.Dispose();
+        void OnDestroy()
+        {
+            UnregisterCommands();
+            _input?.Dispose();
+        }
 
         async void StartNode(string node)
         {
             try
             {
                 await runner.RunDialogue(node);
+                if (this == null) return; // a cena foi descarregada no meio da fala
                 _flow.NodeCompleted(node);
             }
             catch (Exception e)
@@ -135,27 +147,39 @@ namespace Game.Prologue
         /// <summary>Brilho só onde o fluxo quer (exploração, sem close, objeto ainda não examinado): em close fica tudo apagado, aura incluída.</summary>
         void RefreshGlows()
         {
-            Destacar(runner.IsDialogueRunning || examine.IsOpen ? PrologueTarget.None : _flow.SelecionadoNaMesa(_near));
-            foreach (var g in glows)
+            Highlight(runner.IsDialogueRunning || examine.IsOpen ? PrologueTarget.None : _flow.SelectedOnTable(_near));
+            for (int i = 0; i < glows.Length; i++)
             {
-                var point = g.GetComponent<PrologueTargetPoint>();
+                var g = glows[i];
+                var point = GlowPoint(i);
                 bool want = point != null && _flow.GlowWanted(point.Kind) && !examine.IsOpen;
                 if (g.On != want) g.SetOn(want);
             }
         }
 
-        /// <summary>Selecionado com brilho cheio, os outros da mesa reduzidos e a setinha em cima dele; None devolve todos ao normal.</summary>
-        public void Destacar(PrologueTarget selecionado)
+        PrologueTargetPoint GlowPoint(int index)
         {
-            Transform alvo = null;
-            foreach (var g in glows)
+            if (_glowPoints == null || _glowPoints.Length != glows.Length)
+                _glowPoints = Array.ConvertAll(glows, g => g.GetComponent<PrologueTargetPoint>());
+            return _glowPoints[index];
+        }
+
+        /// <summary>Selecionado com brilho cheio, contorno, setinha e nome; os outros da mesa reduzidos. None devolve todos ao normal.</summary>
+        public void Highlight(PrologueTarget selected)
+        {
+            Transform target = null;
+            for (int i = 0; i < glows.Length; i++)
             {
-                var point = g.GetComponent<PrologueTargetPoint>();
-                bool escolhido = point != null && point.Kind == selecionado;
-                if (escolhido) alvo = g.transform;
-                g.DefinirDestaque(selecionado == PrologueTarget.None || escolhido ? 1f : PulseGlow.DestaqueReduzido);
+                var g = glows[i];
+                var point = GlowPoint(i);
+                bool chosen = point != null && point.Kind == selected;
+                if (chosen) target = g.transform;
+                if (selected == PrologueTarget.None) g.SetHighlight(1f, 1f);
+                else if (chosen) g.SetHighlight(outline.SelectedEmission, outline.SelectedHalo);
+                else g.SetHighlight(PulseGlow.DimmedFactor, PulseGlow.DimmedFactor);
             }
-            seta.Apontar(alvo);
+            arrow.Point(target, PrologueFlow.LabelOf(selected));
+            outline.Point(target);
         }
 
         void OnNotesView(bool open)
@@ -166,12 +190,32 @@ namespace Game.Prologue
             RefreshGlows();
         }
 
+        void OnNoteZoom(string note)
+        {
+            if (note != null) examine.OpenZoom(notes.Find(note));
+            else examine.Open(notes, Vector3.zero, 0f, 0f, false);
+        }
+
+        /// <summary>Clique no close dos bilhetes: num bilhete abre só ele; no zoom, clicar fora dele volta aos três.</summary>
+        void ClickNotes(Vector2 pointer)
+        {
+            if (_flow.ZoomedNote != null)
+            {
+                if (!examine.ContainsScreenPoint(examine.Object, pointer)) _flow.UnzoomNote();
+                return;
+            }
+            foreach (var sheet in noteSheets)
+                if (examine.ContainsScreenPoint(examine.Object.Find(sheet.name), pointer)) { _flow.ZoomNote(sheet.name); return; }
+        }
+
         void Update()
         {
             if (_flow == null || _flow.Step == PrologueStep.NotStarted) return;
             presenter.Input = Input; // reaplica a cada quadro: UseInput pode ser chamado depois do Start
             examine.Input = Input;
             bool talking = runner.IsDialogueRunning;
+            if (_follow == null && Camera.main != null) _follow = Camera.main.GetComponent<Game.Cameras.FollowCamera>();
+            if (_follow != null) _follow.SetConversation(talking && !examine.IsOpen ? bruna.transform : null);
             hud.SetHint(talking ? "" : _flow.HintText);
             var near = _near = PrologueTargetPoint.Nearest(targets, daniel.transform.position);
             string prompt = talking ? "" : _flow.PromptFor(near);
@@ -185,6 +229,7 @@ namespace Game.Prologue
 
             var input = Input;
             if (input.InteractPressed || ((_flow.Step == PrologueStep.PhotoReview || _flow.NotesOpen) && EscapePressed())) _flow.Interact(near);
+            else if (_flow.NotesOpen && input.ClickPressed) ClickNotes(input.PointerPosition);
             if (input.ExaminePressed)
             {
                 _examineTarget = near;
@@ -209,7 +254,7 @@ namespace Game.Prologue
                     if ((pos - _stepStartPosition).sqrMagnitude > WalkedDistance * WalkedDistance) _flow.NotifyMoved();
                     break;
                 case PrologueStep.GoToLiving:
-                    if (pos.x > LivingRoomMinX) _flow.NotifyEnteredLiving();
+                    if (pos.x > livingRoomMinX) _flow.NotifyEnteredLiving();
                     break;
                 case PrologueStep.PhotoFront:
                     _backHeld = examine.BackVisible ? _backHeld + Time.unscaledDeltaTime : 0f;

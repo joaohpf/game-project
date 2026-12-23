@@ -26,34 +26,42 @@ namespace Game.Editor
 
         public static Result Build(Transform root, Loc01Materials m)
         {
+            const float w = Loc01Plan.WestX, e = Loc01Plan.EastX, back = Loc01Plan.BackZ, cx = Loc01Plan.CenterX;
+            const float door = Loc01Plan.EastDoorWidth;
+            const float outer = back + Loc01Plan.HalfWall;   // face externa norte
+            const float side = outer - door / 2f;            // cada trecho da parede leste
+            const float sideZ = (outer + door / 2f) / 2f;
+
             var floors = Loc01Util.Group("Pisos", root);
-            Loc01Util.Box(FloorKitchenName, floors, new Vector3(-8.5f, -0.05f, 0f), new Vector3(7f, 0.1f, 10f), m.Kitchen, true, false);
-            Loc01Util.Box(FloorLivingName, floors, new Vector3(-1.5f, -0.05f, 0f), new Vector3(7f, 0.1f, 10f), m.Living, true, false);
+            const float split = Loc01Plan.KitchenLivingX;
+            Loc01Util.Box(FloorKitchenName, floors, new Vector3((w + split) / 2f, -0.05f, 0f), new Vector3(split - w, 0.1f, Loc01Plan.Depth), m.Kitchen, true, false);
+            Loc01Util.Box(FloorLivingName, floors, new Vector3((split + e) / 2f, -0.05f, 0f), new Vector3(e - split, 0.1f, Loc01Plan.Depth), m.Living, true, false);
 
             var walls = Loc01Util.Group("Paredes", root);
-            float h = Loc01Util.WallHeight;
-            Loc01Util.Box(WallWestName, walls, new Vector3(-12f, 1.5f, 0f), new Vector3(0.3f, h, 10.3f), m.Wall, true);
-            Loc01Util.Box(WallNorthName, walls, new Vector3(-5f, 1.5f, 5f), new Vector3(14.3f, h, 0.3f), m.Wall, true);
+            float h = Loc01Util.WallHeight, t = Loc01Util.WallThickness;
+            Loc01Util.Box(WallWestName, walls, new Vector3(w, h / 2f, 0f), new Vector3(t, h, Loc01Plan.Depth + t), m.Wall, true);
+            Loc01Util.Box(WallNorthName, walls, new Vector3(cx, h / 2f, back), new Vector3(Loc01Plan.Width + t, h, t), m.Wall, true);
 
-            // Parede leste (x=2) com vão de porta de 3,2 m e verga a 2,25 m; maciça aqui, sem trigger
+            // Parede leste com vão de porta e verga a 2,25 m; maciça aqui, sem trigger
             var east = Loc01Util.Group("ParedesLeste", walls);
-            Loc01Util.Box(WallEastNorthName, east, new Vector3(2f, 1.5f, 3.375f), new Vector3(0.3f, h, 3.55f), m.Wall, true);
-            Loc01Util.Box(WallEastSouthName, east, new Vector3(2f, 1.5f, -3.375f), new Vector3(0.3f, h, 3.55f), m.Wall, true);
-            Loc01Util.Box(WallEastLintelName, east, new Vector3(2f, 2.625f, 0f), new Vector3(0.3f, 0.75f, 3.2f), m.Wall, true);
-            Loc01Util.Box("SoleiraPorta", walls, new Vector3(2f, 0.015f, 0f), new Vector3(0.5f, 0.03f, 3.2f), m.Living, false, false);
+            Loc01Util.Box(WallEastNorthName, east, new Vector3(e, h / 2f, sideZ), new Vector3(t, h, side), m.Wall, true);
+            Loc01Util.Box(WallEastSouthName, east, new Vector3(e, h / 2f, -sideZ), new Vector3(t, h, side), m.Wall, true);
+            Loc01Util.Box(WallEastLintelName, east, new Vector3(e, 2.625f, 0f), new Vector3(t, 0.75f, door), m.Wall, true);
+            Loc01Util.Box("SoleiraPorta", walls, new Vector3(e, 0.015f, 0f), new Vector3(0.5f, 0.03f, door), m.Living, false, false);
 
             // Versão cortada da parede leste (sem colisão): o mesmo reboco, tampa mais escura e rodapé
             var low = Loc01Util.Group(WallEastLowName, walls);
-            Loc01Util.CutWall(low, "LesteBaixaNorte", 2f, 3.375f, 0.3f, 3.55f, 0f, m);
-            Loc01Util.CutWall(low, "LesteBaixaSul", 2f, -3.375f, 0.3f, 3.55f, 0f, m);
-            Loc01Util.Box("RodapeLesteBaixoNorte", low, new Vector3(1.8f, 0.1f, 3.375f), new Vector3(0.1f, 0.2f, 3.5f), m.Skirting, false, false);
-            Loc01Util.Box("RodapeLesteBaixoSul", low, new Vector3(1.8f, 0.1f, -3.375f), new Vector3(0.1f, 0.2f, 3.5f), m.Skirting, false, false);
+            Loc01Util.CutWall(low, "LesteBaixaNorte", e, sideZ, t, side, 0f, m);
+            Loc01Util.CutWall(low, "LesteBaixaSul", e, -sideZ, t, side, 0f, m);
+            var skirt = new Vector3(0.1f, 0.2f, side - 0.05f);
+            Loc01Util.Box("RodapeLesteBaixoNorte", low, new Vector3(e - 0.2f, 0.1f, sideZ), skirt, m.Skirting, false, false);
+            Loc01Util.Box("RodapeLesteBaixoSul", low, new Vector3(e - 0.2f, 0.1f, -sideZ), skirt, m.Skirting, false, false);
 
             // Rodapé claro em todas as paredes de dentro
-            Loc01Util.Box("RodapeOeste", walls, new Vector3(-11.8f, 0.1f, 0f), new Vector3(0.1f, 0.2f, 10f), m.Skirting, false, false);
-            Loc01Util.Box("RodapeNorte", walls, new Vector3(-5f, 0.1f, 4.8f), new Vector3(14f, 0.2f, 0.1f), m.Skirting, false, false);
-            Loc01Util.Box("RodapeLesteNorte", east, new Vector3(1.8f, 0.1f, 3.375f), new Vector3(0.1f, 0.2f, 3.5f), m.Skirting, false, false);
-            Loc01Util.Box("RodapeLesteSul", east, new Vector3(1.8f, 0.1f, -3.375f), new Vector3(0.1f, 0.2f, 3.5f), m.Skirting, false, false);
+            Loc01Util.Box("RodapeOeste", walls, new Vector3(w + 0.2f, 0.1f, 0f), new Vector3(0.1f, 0.2f, Loc01Plan.Depth), m.Skirting, false, false);
+            Loc01Util.Box("RodapeNorte", walls, new Vector3(cx, 0.1f, back - 0.2f), new Vector3(Loc01Plan.Width, 0.2f, 0.1f), m.Skirting, false, false);
+            Loc01Util.Box("RodapeLesteNorte", east, new Vector3(e - 0.2f, 0.1f, sideZ), skirt, m.Skirting, false, false);
+            Loc01Util.Box("RodapeLesteSul", east, new Vector3(e - 0.2f, 0.1f, -sideZ), skirt, m.Skirting, false, false);
 
             return new Result { EastWallVisual = east.gameObject, EastWallLow = low.gameObject };
         }

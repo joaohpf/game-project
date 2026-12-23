@@ -31,7 +31,6 @@ Os modelos (incluindo os do quintal: churrasco, cadeiras, arbustos) estão em FB
 | standing_picture_frame_01 | Standing Picture Frame 01 | James Ray Cock | https://polyhaven.com/a/standing_picture_frame_01 | CC0 |
 | brass_pan_01 | Brass Pan 01 | Rico Cilliers | https://polyhaven.com/a/brass_pan_01 | CC0 |
 | painted_wooden_nightstand | Painted Wooden Nightstand | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
-| painted_wooden_cabinet_02 | Painted Wooden Cabinet 02 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_cabinet_02 | CC0 |
 | wooden_ladder_02 | Wooden Ladder 02 | JN_3DPRINTINGNERD | https://polyhaven.com/a/wooden_ladder_02 | CC0 |
 | cardboard_box_01 | Cardboard Box 01 | Rahul Chaudhary | https://polyhaven.com/a/cardboard_box_01 | CC0 |
 | drawer_cabinet | Drawer Cabinet | Ulan Cabanilla | https://polyhaven.com/a/drawer_cabinet | CC0 |
@@ -56,9 +55,7 @@ Os modelos (incluindo os do quintal: churrasco, cadeiras, arbustos) estão em FB
 | food_lime_01 | Food Lime 01 | Oliver Harries | https://polyhaven.com/a/food_lime_01 | CC0 |
 | hamburger_buns | Hamburger Buns | Alexander Shulha | https://polyhaven.com/a/hamburger_buns | CC0 |
 | power_box_01 | Power Box 01 | Rico Cilliers, Yann Kervran | https://polyhaven.com/a/power_box_01 | CC0 |
-| ArmChair_01 | Arm Chair 01 | Poly Haven (autores no link) | https://polyhaven.com/a/ArmChair_01 | CC0 |
 | ClassicConsole_01 | Classic Console 01 | Poly Haven (autores no link) | https://polyhaven.com/a/ClassicConsole_01 | CC0 |
-| Television_01 | Television 01 | Poly Haven (autores no link) | https://polyhaven.com/a/Television_01 | CC0 |
 | metal_office_desk | Metal Office Desk | Poly Haven (autores no link) | https://polyhaven.com/a/metal_office_desk | CC0 |
 | wicker_basket_02 | Wicker Basket 02 | Poly Haven (autores no link) | https://polyhaven.com/a/wicker_basket_02 | CC0 |
 | fancy_picture_frame_01 | Fancy Picture Frame 01 | Poly Haven (autores no link) | https://polyhaven.com/a/fancy_picture_frame_01 | CC0 |
@@ -66,16 +63,11 @@ Os modelos (incluindo os do quintal: churrasco, cadeiras, arbustos) estão em FB
 | potted_plant_02 | Potted Plant 02 | Poly Haven (autores no link) | https://polyhaven.com/a/potted_plant_02 | CC0 |
 | classic_laptop | Classic Laptop | Poly Haven (autores no link) | https://polyhaven.com/a/classic_laptop | CC0 |
 | stationery_supplies | Stationery Supplies | Poly Haven (autores no link) | https://polyhaven.com/a/stationery_supplies | CC0 |
-| office_notepads | Office Notepads | Poly Haven (autores no link) | https://polyhaven.com/a/office_notepads | CC0 |
 | clipboard | Clipboard | Poly Haven (autores no link) | https://polyhaven.com/a/clipboard | CC0 |
 | alarm_clock_01 | Alarm Clock 01 | Poly Haven (autores no link) | https://polyhaven.com/a/alarm_clock_01 | CC0 |
-| Ottoman_01 | Ottoman 01 | Poly Haven (autores no link) | https://polyhaven.com/a/Ottoman_01 | CC0 |
-| sofa_02 | Sofa 02 | Poly Haven (autores no link) | https://polyhaven.com/a/sofa_02 | CC0 |
 | street_lamp_01 | Street Lamp 01 | Poly Haven (autores no link) | https://polyhaven.com/a/street_lamp_01 | CC0 |
 | watering_can_metal_01 | Watering Can Metal 01 | Poly Haven (autores no link) | https://polyhaven.com/a/watering_can_metal_01 | CC0 |
 | planter_box_01 | Planter Box 01 | Poly Haven (autores no link) | https://polyhaven.com/a/planter_box_01 | CC0 |
-| painted_wooden_shelves | Painted Wooden Shelves | Poly Haven (autores no link) | https://polyhaven.com/a/painted_wooden_shelves | CC0 |
-| small_wooden_table_01 | Small Wooden Table 01 | Poly Haven (autores no link) | https://polyhaven.com/a/small_wooden_table_01 | CC0 |
 
 ## Texturas (Art/Environments/Loc01/Tex/)
 
@@ -99,7 +91,7 @@ Mapas Base (diff) e Normal OpenGL (nor_gl) em 1k; AO só onde a pasta traz (rebo
 azulejo, inox, cortina, cortina_sala, tapete_sala, tapete_cozinha e toalha_cozinha (PNG) foram copiadas do jogo antigo em Godot
 (`assets/textures/interior/`), feitas pela equipe.
 
-Texturas do quintal (mancha_cinza, ponto_suave, linguica, carne e toalha_xadrez), em `Art/Environments/Loc01/Tex/`, e a folha da Bruna
+Texturas do quintal (mancha_cinza, linguica, carne e toalha_xadrez), em `Art/Environments/Loc01/Tex/`, e a folha da Bruna
 (`Art/Characters/SPR_Bruna_Casa.png`, no mesmo formato da folha do Daniel, feita pela equipe) também vêm do jogo antigo em Godot.
 Nos FBX do quintal, as texturas Base com recorte (arbustos, engradado) foram regravadas em PNG com o alfa do próprio Poly Haven embutido;
 mapas Normal em EXR, rough e metal não foram trazidos.
@@ -121,7 +113,6 @@ Folhas de personagens da equipe: `SPR_Gustavo_Casa.png` e `SPR_Daniel_Casa_Andar
 | Arquivo | Uso | Autor | Fonte | Licença |
 |---|---|---|---|---|
 | Alegreya.ttf | Caixa de fala, dicas e objetivo (serifada) | Juan Pablo del Peral (Huerta Tipográfica) | https://fonts.google.com/specimen/Alegreya | SIL OFL 1.1 (OFL_Alegreya.txt) |
-| Caveat.ttf | "México 2023" manuscrito no verso da foto (arte provisória) | Impallari Type | https://fonts.google.com/specimen/Caveat | SIL OFL 1.1 (OFL_Caveat.txt) |
 
 ## Arte provisória do prólogo (Art/UI/Prologo/)
 

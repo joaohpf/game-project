@@ -46,7 +46,6 @@ namespace Game.UI
         public bool IsTyping => _shown < _text.Length;
         public DialogueSide PlateSide { get; private set; }
         public RectTransform Plate => plate;
-        public string CurrentText => _text;
         public string NameShown => nameText != null ? nameText.text : "";
         public bool ArrowVisible => arrow != null && arrow.enabled;
         public bool PortraitVisible(DialogueSide side) => PortraitImage(side) != null && PortraitImage(side).gameObject.activeSelf;

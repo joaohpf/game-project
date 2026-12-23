@@ -42,7 +42,7 @@ namespace Game.Tests.EditMode
                 _flow.Examine(PrologueTarget.Fridge);
                 Assert.IsTrue(_flow.NotesOpen, step.ToString());
                 Assert.IsTrue(_flow.MovementLocked);
-                Assert.AreEqual("[E] Fechar", _flow.HintText);
+                Assert.AreEqual("Clique em um bilhete   [E] Fechar", _flow.HintText);
                 Assert.AreEqual(nodes, _started.Count, "Sem fala nova");
                 _flow.Interact(PrologueTarget.Fridge); // E fecha, não abre a geladeira nem pega a cerveja
                 Assert.IsFalse(_flow.NotesOpen);

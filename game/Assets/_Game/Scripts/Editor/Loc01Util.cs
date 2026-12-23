@@ -11,11 +11,10 @@ namespace Game.Editor
         // Medidas do Godot (Godot -Z = Unity +Z)
         public const float WallHeight = 3f;
         public const float WallThickness = 0.3f;
-        public const float LowWallHeight = 0.4f;
-        public const float FrontZ = -5f; // parede da frente (sul)
-        public const float BackZ = 5f;   // parede do fundo (norte)
-        public const float EastX = 2f;
-        public const float WestX = -12f;
+        public const float FrontZ = Loc01Plan.FrontZ; // parede da frente (sul)
+        public const float BackZ = Loc01Plan.BackZ;   // parede do fundo (norte)
+        public const float EastX = Loc01Plan.EastX;
+        public const float WestX = Loc01Plan.WestX;
         public const float YardMuroHeight = 2.3f;
         public const float UpperFloorY = 3.07f; // topo da laje do 2º andar
         public const float CutHeight = 1.0f;    // altura das paredes da frente cortadas (= peitoril das janelas)
@@ -32,7 +31,7 @@ namespace Game.Editor
             if (!castShadow) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (!collider) Object.DestroyImmediate(go.GetComponent<BoxCollider>());
             // Material com textura: UV em metros do mundo, para o tiling não esticar em objetos de tamanhos diferentes
-            if (mat != null && mat.GetTexture("_BaseMap") != null) Loc01Prims.ApplyWorldUV(go);
+            if (mat != null && mat.GetTexture("_BaseMap") != null) Loc01MeshCache.ApplyWorldUV(go);
             return go;
         }
 

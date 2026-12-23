@@ -19,7 +19,6 @@ namespace Game.Editor
         public const string DialogueName = "Dialogo";
         public const string EastDoorName = "EntradaPortaLeste";
         public const string YarnProjectPath = "Assets/_Game/Dialogue/WhileISleep.yarnproject";
-        public static readonly Vector3 FridgeTargetPosition = new Vector3(-11.3f, 0f, 3.5f); // 0,4 m na frente da geladeira (Godot gz -4,3 => z +4,3)
         public static readonly Vector3 EastDoorEntry = new Vector3(3.0f, 0.03f, 0f);
 
         public static PrologueDirector Build(Transform root, Transform moveis, Camera cam, GameObject daniel, GameObject bruna)
@@ -36,7 +35,7 @@ namespace Game.Editor
 
             var fridgeTarget = new GameObject("AlvoGeladeira").transform;
             fridgeTarget.SetParent(moveis, false);
-            fridgeTarget.position = FridgeTargetPosition;
+            fridgeTarget.position = Loc01Plan.FridgeTarget;
             var fridgePoint = fridgeTarget.gameObject.AddComponent<PrologueTargetPoint>();
             Set(fridgePoint, "kind", (int)PrologueTarget.Fridge);
 
@@ -44,10 +43,7 @@ namespace Game.Editor
             entry.SetParent(root, false);
             entry.position = EastDoorEntry;
 
-            var walker = bruna.AddComponent<SpriteWalker>();
-            var walkerSo = new SerializedObject(walker);
-            walkerSo.FindProperty("spriteRenderer").objectReferenceValue = bruna.transform.Find(Loc01SpriteCharacter.SpriteName).GetComponent<Renderer>();
-            walkerSo.ApplyModifiedPropertiesWithoutUndo();
+            var walker = bruna.GetComponent<SpriteWalker>(); // criado no BuildStatic
             var yardSpot = new GameObject("PontoBrunaQuintal").transform;
             yardSpot.SetParent(root, false);
             yardSpot.position = bruna.transform.position;
@@ -68,13 +64,18 @@ namespace Game.Editor
             so.FindProperty("bruna").objectReferenceValue = walker;
             so.FindProperty("brunaYardSpot").objectReferenceValue = yardSpot;
             so.FindProperty("eastDoorEntry").objectReferenceValue = entry;
-            so.FindProperty("notes").objectReferenceValue = fridge.Find(Loc01KitchenBuilder.FridgeUpperHingeName + "/" + Loc01FridgeNotes.GroupName);
+            so.FindProperty("livingRoomMinX").floatValue = Loc01Plan.KitchenLivingX;
+            var notes = fridge.Find(Loc01KitchenBuilder.FridgeUpperHingeName + "/" + Loc01FridgeNotes.GroupName);
+            so.FindProperty("notes").objectReferenceValue = notes;
+            SetObjects(so.FindProperty("noteSheets"), new Object[] { notes.Find(Loc01FridgeNotes.ListName), notes.Find(Loc01FridgeNotes.CardName), notes.Find(Loc01FridgeNotes.BillName) });
             so.FindProperty("badge").objectReferenceValue = badge;
             so.FindProperty("phone").objectReferenceValue = phone;
             so.FindProperty("photoPrototype").objectReferenceValue = examine.PhotoPrototype;
             SetObjects(so.FindProperty("targets"), new Object[] { fridgePoint, badge.GetComponent<PrologueTargetPoint>(), phone.GetComponent<PrologueTargetPoint>(), photo.GetComponent<PrologueTargetPoint>() });
             SetObjects(so.FindProperty("glows"), glows);
-            so.FindProperty("seta").objectReferenceValue = Loc01DetailProps.BuildSeta(root);
+            var arrow = Loc01DetailProps.BuildArrow(root, ui.SelectionLabel);
+            so.FindProperty("arrow").objectReferenceValue = arrow;
+            so.FindProperty("outline").objectReferenceValue = Loc01DetailProps.BuildOutline(arrow.gameObject);
             so.ApplyModifiedPropertiesWithoutUndo();
             return director;
         }
@@ -119,8 +120,7 @@ namespace Game.Editor
                 foreach (var mat in r.sharedMaterials)
                     if (mat != null)
                     {
-                        mat.EnableKeyword("_EMISSION");
-                        EditorUtility.SetDirty(mat);
+                        Loc01Materials.EnableEmission(mat);
                     }
             var point = target.gameObject.AddComponent<PrologueTargetPoint>();
             Set(point, "kind", (int)kind);

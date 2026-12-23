@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Cameras;
 using Game.Editor;
@@ -16,8 +17,9 @@ namespace Game.Tests.EditMode
         /// <summary>Posição da câmera como o FollowCamera a põe para um Daniel nesse ponto.</summary>
         static Vector3 CameraFor(Vector3 danielPos)
         {
-            var rot = Quaternion.Euler(Loc01HouseBuilder.CameraPitch, Loc01HouseBuilder.CameraYaw, 0f);
-            return danielPos + new Vector3(0f, 0.8f, 0f) - rot * Vector3.forward * Loc01HouseBuilder.CameraDistance;
+            // todos os pontos destes testes são dentro de casa
+            var rot = Quaternion.Euler(Loc01HouseBuilder.IndoorCameraPitch, Loc01HouseBuilder.CameraYaw, 0f);
+            return danielPos + new Vector3(0f, 0.8f, 0f) - rot * Vector3.forward * Loc01HouseBuilder.IndoorCameraDistance;
         }
 
         /// <summary>Põe Daniel e câmera no ponto, roda o fader e devolve tudo no fim.</summary>
@@ -51,6 +53,90 @@ namespace Game.Tests.EditMode
             return b;
         }
 
+        static Vector3[] NearFridge() => new[]
+        {
+            Find("AlvoGeladeira").position, Loc01DanielBuilder.StartPosition,
+            new Vector3(-5.6f, 0.03f, 0.9f), new Vector3(-5.0f, 0.03f, 1.9f), new Vector3(-6.3f, 0.03f, 1.1f),
+        };
+
+        [Test]
+        public void lag_perto_da_geladeira_projeta_pouco()
+        {
+            int far = 0;
+            WithDanielAt(new Vector3(-1.5f, 0.03f, 0f), (fader, cam) => { fader.Tick(0.016f); far = fader.RayTestsLastTick; });
+            Assert.Greater(far, 0);
+            foreach (var pos in NearFridge())
+                WithDanielAt(pos, (fader, cam) =>
+                {
+                    fader.Tick(0.016f);
+                    Debug.Log($"[fader] longe {far} testes de raio, perto {fader.RayTestsLastTick} em {pos}");
+                    Assert.LessOrEqual(fader.RayTestsLastTick, far * 3, "Testes de raio demais perto da geladeira em " + pos);
+                });
+        }
+
+        /// <summary>Fração de uma grade fina de pontos (no corpo do Daniel) que a caixa esconde: medida independente da amostragem do fader.</summary>
+        static float Coverage(Camera cam, Vector3 danielPos, Bounds b)
+        {
+            int hit = 0, total = 0;
+            for (float y = 0.15f; y <= 1.75f; y += 0.1f)
+                for (float x = -0.3f; x <= 0.3f; x += 0.1f, total++)
+                {
+                    var p = danielPos + Vector3.up * y + cam.transform.right * x;
+                    if (OcclusionFader.Blocks(cam.transform.position, p, b, 0.35f)) hit++;
+                }
+            return hit / (float)total;
+        }
+
+        static IEnumerable<MeshRenderer> Candidates(OcclusionFader fader)
+        {
+            var roots = new SerializedObject(fader).FindProperty("candidateRoots");
+            return Enumerable.Range(0, roots.arraySize).SelectMany(i => ((Transform)roots.GetArrayElementAtIndex(i).objectReferenceValue).GetComponentsInChildren<MeshRenderer>())
+                .Where(r => r.enabled && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly);
+        }
+
+        [Test]
+        public void armario_da_cozinha_fica_invisivel()
+        {
+            Toggle().SetLevel(HouseLevel.Ground);
+            try
+            {
+                var spots = NearFridge().Concat(new[] { new Vector3(-5.0f, 0.03f, 2.3f), new Vector3(-4.4f, 0.03f, 2.1f), new Vector3(-5.4f, 0.03f, 2.1f), new Vector3(-1.5f, 0.03f, 0f) });
+                foreach (var pos in spots)
+                    WithDanielAt(pos, (fader, cam) =>
+                    {
+                        foreach (var name in new[] { "ArmarioAltoEsquerdo", "ArmarioAltoDireito", "Coifa", "Azulejos" })
+                            Assert.IsFalse(Find(name).GetComponentsInChildren<MeshRenderer>().Any(fader.IsFaded), name + " ficou transparente com o Daniel em " + pos);
+                        Assert.IsFalse(Find(Loc01KitchenBuilder.FridgeName).GetComponentsInChildren<MeshRenderer>().Any(fader.IsFaded), "A geladeira virou fantasma");
+                    });
+            }
+            finally { Toggle().SetLevel(HouseLevel.Outside); }
+        }
+
+        [Test]
+        public void armario_da_cozinha_fica_invisivel_mas_o_que_tapa_continua_transparente()
+        {
+            Toggle().SetLevel(HouseLevel.Ground);
+            try
+            {
+                int hidden = 0;
+                var spots = new[] { new Vector3(-3.0f, 0.03f, -0.6f), new Vector3(-4.4f, 0.03f, -3.0f), new Vector3(0.2f, 0.03f, -3.0f), new Vector3(-0.5f, 0.03f, -0.4f), new Vector3(-2.0f, 0.03f, 0.4f), new Vector3(-1.5f, 0.03f, 0f) };
+                foreach (var pos in spots.Concat(NearFridge()))
+                    WithDanielAt(pos, (fader, cam) =>
+                    {
+                        foreach (var r in Candidates(fader))
+                        {
+                            if (r.bounds.min.z >= Loc01Plan.FaderBackZ || r.bounds.max.x <= Loc01Plan.FaderBackX || r.transform.IsChildOf(Find(Loc01KitchenBuilder.FridgeName))) continue;
+                            if (r.bounds.Contains(pos + Vector3.up * 0.05f) || Coverage(cam, pos, r.bounds) < 0.3f) continue;
+                            hidden++;
+                            Assert.IsTrue(fader.IsFaded(r), $"{r.transform.parent.name}/{r.name} tapa o Daniel em {pos} e ficou opaco");
+                        }
+                        Assert.LessOrEqual(fader.BlockingCount, 60, "Transparente demais em " + pos);
+                    });
+                Assert.Greater(hidden, 0, "Nenhum ponto de teste tem algo na frente do Daniel");
+            }
+            finally { Toggle().SetLevel(HouseLevel.Outside); }
+        }
+
         [Test]
         public void EscadaNaoEhCandidataDoFader() // escada-fica-opaca (pedido do usuário: ela não fica mais transparente)
         {
@@ -77,15 +163,14 @@ namespace Game.Tests.EditMode
         [Test]
         public void EscadaNaoCruzaRaioDaCameraAteODanielNaCozinha() // escada-tapa-daniel, daniel-nasce-visivel
         {
-            var spots = new[] { Loc01DanielBuilder.StartPosition, new Vector3(-9.2f, 0.03f, 1.0f), new Vector3(-8.5f, 0.03f, -1.0f), new Vector3(-10.2f, 0.03f, -4.3f),
-                                new Vector3(-9.5f, 0.03f, 0.0f), new Vector3(-6.5f, 0.03f, 3.0f), new Vector3(-10.2f, 0.03f, 2.0f) };
+            var spots = new[] { Loc01DanielBuilder.StartPosition, new Vector3(-4.6f, 0.03f, 0.9f), new Vector3(-3.4f, 0.03f, 0.6f), new Vector3(-5.7f, 0.03f, -3.0f),
+                                new Vector3(-5.6f, 0.03f, 0.0f), new Vector3(-3.0f, 0.03f, 2.2f), new Vector3(-6.0f, 0.03f, 1.8f) };
             foreach (var p in spots)
             {
                 var camPos = CameraFor(p);
                 foreach (float y in new[] { 0.1f, 0.9f, 1.7f })
                     Assert.IsNull(StairRendererOnTheWay(camPos, p + Vector3.up * y), "Escada entre a câmera e o Daniel em " + p + " (y " + y + "): " + StairRendererOnTheWay(camPos, p + Vector3.up * y));
             }
-            Assert.Less(Loc01DanielBuilder.StartPosition.x, Game.Prologue.PrologueDirector.LivingRoomMinX);
         }
 
         [Test]
@@ -106,7 +191,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void FurnitureBehindDanielStaysOpaque()
         {
-            var pos = new Vector3(-4f, 0.03f, 0f); // longe da geladeira
+            var pos = new Vector3(-1.5f, 0.03f, 0f); // longe da geladeira
             WithDanielAt(pos, (fader, cam) =>
             {
                 float dDaniel = Vector3.Dot(pos - cam.transform.position, cam.transform.forward);
@@ -130,11 +215,11 @@ namespace Game.Tests.EditMode
             {
                 toggle.SetLevel(HouseLevel.Ground);
                 // Encostado na parede da frente: o fader marca a parede inteira (escondida) como tapando
-                daniel.position = new Vector3(-8.5f, 0.03f, -4.5f);
+                daniel.position = new Vector3(-4f, 0.03f, -3.0f);
                 cam.transform.position = CameraFor(daniel.position);
                 for (int i = 0; i < 3; i++) fader.Tick(1f);
                 // Afasta: o fader volta ao normal e não pode desfazer o "só sombra" do toggle
-                daniel.position = new Vector3(-8.5f, 0.03f, 0f);
+                daniel.position = new Vector3(-4f, 0.03f, 0f);
                 cam.transform.position = CameraFor(daniel.position);
                 for (int i = 0; i < 3; i++) fader.Tick(1f);
 

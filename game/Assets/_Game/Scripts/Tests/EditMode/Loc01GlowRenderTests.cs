@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using Game.Characters;
 using Game.Editor;
+using Game.Locations;
 using Game.Props;
 using NUnit.Framework;
 using UnityEngine;
@@ -26,10 +27,15 @@ namespace Game.Tests.EditMode
             var daniel = Find(Loc01DanielBuilder.DanielName);
             var table = Find("Distintivo").position;
             daniel.position = table + new Vector3(-1.4f, 0f, 0.4f);
+            // como no jogo: dentro de casa as paredes da frente ficam cortadas e o ambiente é o de dentro
+            Find(Loc01HouseBuilder.InteriorTriggerName).GetComponent<HouseFacadeToggle>().SetLevel(HouseLevel.Ground);
+            Find(Loc01HouseBuilder.InteriorTriggerName).GetComponent<InteriorAmbient>().Snap();
             Physics.SyncTransforms();
             var rot = Quaternion.Euler(Game.Editor.Loc01HouseBuilder.CameraPitch, Game.Editor.Loc01HouseBuilder.CameraYaw, 0f);
             var focus = table + new Vector3(0.3f, 0.2f, 0f);
-            Cam.transform.SetPositionAndRotation(focus - rot * Vector3.forward * 5.5f, rot);
+            // 5,5 m com a lente antiga (FOV 32); com outra lente a distância acompanha, para os objetos terem os mesmos pixels
+            float distance = 5.5f * Mathf.Tan(Loc01ExamineBuilder.ReferenceFieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            Cam.transform.SetPositionAndRotation(focus - rot * Vector3.forward * distance, rot);
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32);
             var old = RenderTexture.active;
             Cam.targetTexture = rt;

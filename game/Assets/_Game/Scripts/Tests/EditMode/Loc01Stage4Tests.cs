@@ -14,29 +14,12 @@ namespace Game.Tests.EditMode
     /// <summary>Etapa 4 da Loc01: câmera mais perto, paredes cortadas, escada, 2º andar caminhável, toggle por andar e contorno.</summary>
     public class Loc01Stage4Tests
     {
-        bool _fog;
-        Color _ambient;
-        AmbientMode _ambientMode;
 
         [OneTimeSetUp]
-        public void BuildOnce()
-        {
-            _fog = RenderSettings.fog;
-            _ambient = RenderSettings.ambientLight;
-            _ambientMode = RenderSettings.ambientMode;
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Loc01HouseBuilder.BuildInto(scene);
-            Physics.SyncTransforms();
-        }
+        public void OpenCopy() => Loc01SceneCache.Open();
 
         [OneTimeTearDown]
-        public void Restore()
-        {
-            RenderSettings.fog = _fog;
-            RenderSettings.ambientLight = _ambient;
-            RenderSettings.ambientMode = _ambientMode;
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        }
+        public void Close() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         static Transform Find(string name)
         {
@@ -106,19 +89,15 @@ namespace Game.Tests.EditMode
         // ---------- Escada ----------
 
         [Test]
-        public void Stair_SitsAgainstTheWestWallAndTheKitchenTableTookItsOldPlace()
+        public void Stair_SitsAgainstTheWestWallClearOfTheKitchenTable()
         {
             var stair = Find(Loc01StairBuilder.StairName);
             var o = Loc01StairBuilder.Opening;
-            Assert.AreEqual(-11.2f, o.center.x, 0.001f);
-            Assert.GreaterOrEqual(o.xMin, -11.71f, "Escada atravessa a parede oeste");
-            Assert.LessOrEqual(o.xMin, -11.65f, "Escada não está encostada na parede oeste");
+            Assert.AreEqual(Loc01Plan.StairCenterX, o.center.x, 0.001f);
+            Assert.GreaterOrEqual(o.xMin, Loc01Plan.UpInWest - 0.01f, "Escada atravessa a parede oeste");
+            Assert.LessOrEqual(o.xMin, Loc01Plan.UpInWest + 0.05f, "Escada não está encostada na parede oeste");
             Assert.AreEqual(Loc01StairBuilder.Risers, stair.GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Espelho")));
             Assert.AreEqual(Loc01StairBuilder.Risers - 1, stair.GetComponentsInChildren<Renderer>().Count(r => r.name.StartsWith("Piso")));
-            // A mesa fica no lugar antigo da escada (x -8,3..-7,3; z -3,8..-0,05)
-            var tpos = Find(Loc01KitchenBuilder.TableName).position;
-            Assert.That(tpos.x, Is.InRange(-8.3f, -7.3f));
-            Assert.That(tpos.z, Is.InRange(-3.8f, -0.05f));
             var table = Find(Loc01KitchenBuilder.TableName).GetComponent<BoxCollider>();
             var tableBounds = table.bounds;
             Assert.IsFalse(tableBounds.Intersects(new Bounds(new Vector3(o.center.x, 1f, o.center.y), new Vector3(o.width + 0.2f, 3f, o.height + 0.2f))), "Mesa sobrepõe a escada");
@@ -131,11 +110,11 @@ namespace Game.Tests.EditMode
             var hits = Physics.OverlapBox(new Vector3(o.center.x, Loc01Util.UpperFloorY + 1.0f, o.center.y), new Vector3(o.width / 2f - 0.02f, 0.8f, o.height / 2f), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                 .Where(c => !c.transform.IsChildOf(Find(Loc01StairBuilder.StairName))).Select(c => c.name).ToArray();
             Assert.IsEmpty(hits, "Algo no 2º andar sobre o vão da escada: " + string.Join(", ", hits));
-            // O topo (z do último degrau) fica antes do corredor (z -0,05) e a faixa até ele está livre de parede
-            Assert.Less(Loc01StairBuilder.EndZ, -0.05f);
-            Assert.That(Loc01StairBuilder.StartZ - 0.1f, Is.GreaterThan(Loc01UpperBuilder.InZ0), "Escada começa colada na parede da frente");
-            // Banheiro encostado ao lado leste do vão, sem invadir a escada
-            Assert.GreaterOrEqual(Loc01UpperBuilder.BathroomX0, o.xMax);
+            // O topo (z do último degrau) chega no hall, com pelo menos 1 m de piso até a parede norte
+            Assert.GreaterOrEqual(Loc01Plan.Hall.yMax - Loc01StairBuilder.EndZ, 1f);
+            Assert.That(Loc01StairBuilder.StartZ - 0.1f, Is.GreaterThan(Loc01Plan.UpInSouth), "Escada começa colada na parede da frente");
+            // Banheiro ao lado leste do vão, sem invadir a escada
+            Assert.GreaterOrEqual(Loc01Plan.Bathroom.xMin, o.xMax);
         }
 
         [Test]
@@ -155,7 +134,7 @@ namespace Game.Tests.EditMode
                 last = hit.point.y;
             }
             // Vão da laje: sem chão do 2º andar sobre a escada e com chão logo depois do topo
-            Assert.IsTrue(Physics.Raycast(new Vector3(Loc01StairBuilder.CenterX, 8f, -2f), Vector3.down, out var inside, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore));
+            Assert.IsTrue(Physics.Raycast(new Vector3(Loc01StairBuilder.CenterX, 8f, 0f), Vector3.down, out var inside, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore));
             Assert.AreEqual(Loc01StairBuilder.RampName, inside.collider.name);
             Assert.IsTrue(Physics.Raycast(new Vector3(Loc01StairBuilder.CenterX, 8f, Loc01StairBuilder.EndZ + 0.4f), Vector3.down, out var top, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore));
             Assert.AreEqual(Loc01Util.UpperFloorY, top.point.y, 0.03f);
@@ -164,9 +143,9 @@ namespace Game.Tests.EditMode
         // ---------- 2º andar ----------
 
         [Test]
-        public void UpperFloor_IsWalkableAndHasBedroomNurseryBathroomWithColliders()
+        public void UpperFloor_IsWalkableAndHasBedroomBathroomWithColliders()
         {
-            foreach (var spot in new[] { new Vector2(-8.2f, 2.0f), new Vector2(-3f, 3.0f), new Vector2(-6f, 0.65f), new Vector2(-10f, -2f), new Vector2(-2f, -1.5f) })
+            foreach (var spot in new[] { new Vector2(-7.1f, 2.3f), new Vector2(-3f, -0.1f), new Vector2(-5.2f, -1.9f), new Vector2(-2.4f, -1.9f), new Vector2(-2.4f, 1.9f) })
             {
                 Assert.IsTrue(Physics.Raycast(new Vector3(spot.x, 8f, spot.y), Vector3.down, out var hit, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), "Sem chão em " + spot);
                 Assert.AreEqual(Loc01Util.UpperFloorY, hit.point.y, 0.05f, "Chão do 2º andar em " + spot);
@@ -174,11 +153,6 @@ namespace Game.Tests.EditMode
             Assert.IsNotNull(Find(Loc01BedroomBuilder.BedName).GetComponent<BoxCollider>());
             Assert.AreEqual(2, Object.FindObjectsByType<Transform>().Count(t => t.name == Loc01BedroomBuilder.NightstandName));
             Assert.IsNotNull(Find(Loc01BedroomBuilder.WardrobeName).GetComponent<BoxCollider>());
-            Assert.IsNotNull(Find(Loc01NurseryBuilder.RoomName));
-            Assert.IsNotNull(Find(Loc01NurseryBuilder.LadderName).GetComponent<BoxCollider>(), "Escada de pintor sem colisão");
-            Assert.IsNotNull(Find("LonaChao"));
-            Assert.IsNotNull(Find("LataTinta"));
-            Assert.IsNotNull(Find("PainelBerco1"));
             Assert.IsNotNull(Find(Loc01UpperRoomsBuilder.BathroomName));
             Assert.IsNotNull(Find("Banheira").GetComponent<BoxCollider>());
             Assert.IsNotNull(Find(Loc01UpperRoomsBuilder.CorridorName));
@@ -187,7 +161,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void UpperPartitions_BlockWholeHeightButShowOnlyOneMeter()
         {
-            var div = Find("DivBebe");
+            var div = Find("DivBebeO");
             var col = div.Find("Colisor").GetComponent<BoxCollider>();
             Assert.AreEqual(Loc01UpperBuilder.WallH, col.size.y, 0.01f);
             var body = div.Find("Corte").GetComponent<Renderer>();
@@ -269,6 +243,17 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void pos_processamento_some_no_jogo() // os efeitos do perfil ficavam só na memória: o jogo abria sem eles
+        {
+            var profile = Find(Loc01PostFxBuilder.VolumeName).GetComponent<Volume>().sharedProfile;
+            var path = UnityEditor.AssetDatabase.GetAssetPath(profile);
+            var saved = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(path).OfType<VolumeComponent>().Select(c => c.GetType()).ToArray();
+            foreach (var type in new[] { typeof(Bloom), typeof(Vignette), typeof(ColorAdjustments), typeof(WhiteBalance), typeof(DepthOfField), typeof(Tonemapping) })
+                Assert.Contains(type, saved, "Efeito não gravado no perfil: " + type.Name);
+            Assert.IsTrue(profile.components.All(c => c != null && UnityEditor.AssetDatabase.GetAssetPath(c) == path));
+        }
+
+        [Test]
         public void Volume_HasBloomVignetteWarmGradingAndSceneHasFogAndShadowedLights()
         {
             var volume = Find(Loc01PostFxBuilder.VolumeName).GetComponent<Volume>();
@@ -285,7 +270,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void HouseDetails_BaseboardsFramesSwitchesAndSideboardExist()
+        public void HouseDetails_BaseboardsFramesSwitchesAndMirrorExist()
         {
             Assert.IsNotNull(Find("BatenteFrente"));
             Assert.IsNotNull(Find("BatenteLeste"));
@@ -293,7 +278,7 @@ namespace Game.Tests.EditMode
             Assert.IsNotNull(Find("Interruptor"));
             Assert.IsNotNull(Find("Tomada"));
             Assert.IsNotNull(Find("RodapeNorte"));
-            Assert.IsNotNull(Find(Loc01DetailBuilder.SideboardName).GetComponent<BoxCollider>(), "O canto da escada antiga deve ter móvel");
+            Assert.IsNotNull(Find("EspelhoSala"), "Espelho na parede norte");
             Assert.IsNotNull(Find("Capacho"));
         }
 

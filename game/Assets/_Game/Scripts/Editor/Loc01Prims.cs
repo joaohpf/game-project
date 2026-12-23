@@ -91,16 +91,6 @@ namespace Game.Editor
             return box;
         }
 
-        /// <summary>Troca a malha do objeto por uma cópia com UV em metros (projeção por caixa), pelo tamanho real dele.</summary>
-        public static void ApplyWorldUV(GameObject go)
-        {
-            var mf = go.GetComponent<MeshFilter>();
-            var mesh = Object.Instantiate(mf.sharedMesh);
-            mesh.name = go.name + "_UV";
-            ProjectUV(mesh, go.transform.lossyScale);
-            mf.sharedMesh = mesh;
-        }
-
         /// <summary>UV por projeção de caixa em metros: cada vértice usa os dois eixos perpendiculares à normal dele.</summary>
         public static void ProjectUV(Mesh mesh, Vector3 scale)
         {

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game.Editor
 {
     /// <summary>
-    /// Importa a arte PROVISÓRIA do prólogo (foto da praia e verso, sprites da caixa de fala) e as fontes livres (Alegreya, Caveat; OFL).
+    /// Importa a arte PROVISÓRIA do prólogo (foto da praia e verso, sprites da caixa de fala) e a fonte livre (Alegreya; OFL).
     /// PNGs gerados por script Python/PIL a partir das folhas do Daniel e da Bruna; trocar pela arte final quando houver.
     /// </summary>
     public static class Loc01PrologueArt
@@ -18,7 +18,6 @@ namespace Game.Editor
         public const string Arrow = Dir + "/UI_Prologo_Seta.png";
         public const string Vignette = Dir + "/UI_Prologo_Vinheta.png";
         public const string SerifFont = "Assets/_Game/Art/Fonts/Alegreya.ttf";
-        public const string HandFont = "Assets/_Game/Art/Fonts/Caveat.ttf";
 
         static void Reimport(string path, Action<TextureImporter> configure)
         {

@@ -11,5 +11,7 @@ namespace Game.Prologue
         int ChoicePressed { get; }      // 0 = nenhuma; 1 a 3 = teclas 1, 2, 3
         bool PointerHeld { get; }       // botão do mouse segurado (girar o objeto)
         Vector2 PointerDelta { get; }   // movimento do mouse no quadro
+        bool ClickPressed { get; }      // botão esquerdo apertado neste quadro (escolher um bilhete)
+        Vector2 PointerPosition { get; } // posição do mouse na tela, em pixels
     }
 }

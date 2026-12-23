@@ -45,7 +45,7 @@ namespace Game.Tests.EditMode
             float d = Vector2.Distance(new Vector2(daniel.x, daniel.z), new Vector2(fridge.x, fridge.z));
             Assert.Greater(d, 1.3f, "Já começa perto da geladeira: o aviso apareceria sem andar");
             Assert.Less(d, 4f);
-            Assert.Less(daniel.x, PrologueDirector.LivingRoomMinX, "Começa na cozinha");
+            Assert.Less(daniel.x, Object.FindFirstObjectByType<PrologueDirector>().LivingRoomMinX, "Começa na cozinha");
             Assert.AreEqual(PrologueTarget.None, PrologueTargetPoint.Nearest(Object.FindObjectsByType<PrologueTargetPoint>(FindObjectsSortMode.None), daniel));
             Assert.AreEqual(PrologueTarget.Fridge, PrologueTargetPoint.Nearest(Object.FindObjectsByType<PrologueTargetPoint>(FindObjectsSortMode.None), fridge));
         }
@@ -103,8 +103,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void Camera_IsLowAndCloseLikeTheReference_DanielIsAboutAThirdOfTheScreen()
         {
-            Assert.That(Loc01HouseBuilder.CameraPitch, Is.InRange(14f, 20f));
-            Assert.That(Loc01HouseBuilder.CameraFieldOfView, Is.InRange(30f, 35f));
+            Assert.That(Loc01HouseBuilder.CameraPitch, Is.InRange(20f, 24f));
+            Assert.That(Loc01HouseBuilder.CameraFieldOfView, Is.InRange(44f, 48f));
             var daniel = Find(Loc01DanielBuilder.DanielName).position;
             var feet = Cam.WorldToViewportPoint(daniel);
             var head = Cam.WorldToViewportPoint(daniel + Vector3.up * Loc01SpriteCharacter.SpriteHeight);

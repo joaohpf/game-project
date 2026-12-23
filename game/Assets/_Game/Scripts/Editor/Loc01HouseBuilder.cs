@@ -9,21 +9,24 @@ using UnityEngine.SceneManagement;
 namespace Game.Editor
 {
     /// <summary>
-    /// Monta a Loc01 (casa do Daniel em Santa Aurora) numa cena e salva. Planta copiada da casa antiga do Godot
-    /// (Godot -Z = Unity +Z). Estrutura, fachada, 2º andar, escada, quintal (churrasco, mesa, cenário), luz, pós-processamento, Daniel e Bruna ficam em builders próprios.
+    /// Monta a Loc01 (casa do Daniel em Santa Aurora) numa cena e salva. Medidas em Loc01Plan
+    /// (as coordenadas "do Godot" têm o z invertido). Estrutura, fachada, 2º andar, escada, quintal (churrasco, mesa, cenário), luz, pós-processamento, Daniel e Bruna ficam em builders próprios.
     /// </summary>
     public static class Loc01HouseBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/Locations/Loc01_CasaSantaAurora.unity";
 
-        // Câmera baixa e perto, no jeito do Enigma do Medo: pitch 18 graus, FOV 32 (perspectiva real, paredes vistas mais de frente),
-        // distância tal que o Daniel (sprite de 1,89 m) ocupe ~37% da altura da tela: 1,89 / (2 x 9 x tan 16 graus) = 0,37.
+        // Câmera baixa e perto, no jeito do Enigma do Medo: lente mais aberta e mais próxima (FOV 46, 6 m, pitch 22) para a perspectiva
+        // mostrar o volume dos móveis; o Daniel (sprite de 1,89 m) ocupa ~37% da altura da tela: 1,89 / (2 x 6 x tan 23 graus) = 0,37.
         // Móveis e paredes cortadas entre a câmera e o Daniel ficam semitransparentes (OcclusionFader); a profundidade de campo
         // (Volume, Bokeh) foca na distância da câmera, ou seja, no Daniel.
+        // Dentro de casa a câmera chega mais perto e inclina um grau a mais: não aparece céu acima das paredes de 3 m
+        public const float IndoorCameraDistance = 5f;
+        public const float IndoorCameraPitch = 23f;
         public const float CameraYaw = -45f;
-        public const float CameraPitch = 18f;
-        public const float CameraFieldOfView = 32f;
-        public const float CameraDistance = 9f;
+        public const float CameraPitch = 22f;
+        public const float CameraFieldOfView = 46f;
+        public const float CameraDistance = 6f;
         public const string RootName = "Loc01_Casa";
         public const string CameraName = "CameraPrincipal";
         public const string InteriorTriggerName = "AreaInterior";
@@ -46,6 +49,7 @@ namespace Game.Editor
             SceneManager.SetActiveScene(scene);
             // Importa os FBX/texturas novos antes de usar (o builder funciona já na 1ª execução)
             Loc01Props.PrepareAll();
+            Loc01MeshCache.Reload();
 
             // Materiais PBR (reboco, parquet, ladrilho, grama, telha) com tiling em metros
             var m = Loc01Materials.Create();
@@ -66,6 +70,7 @@ namespace Game.Editor
             var moveis = root.Find(FurnitureName);
             AddOcclusionFader(cam, daniel.transform, moveis, facade, structure, upper);
             Loc01LightingBuilder.Build(root);
+            Loc01Finish.Apply(moveis, upper.Rooms); // quinas chanfradas nos móveis dos dois andares
             Loc01PostFxBuilder.Build(root);
             BuildFacadeToggle(root, facade, structure, upper, stair, daniel.transform);
             Loc01PrologueBuilder.Build(root, moveis, cam, daniel, bruna); // prólogo jogável: começa sozinho ao dar Play
@@ -77,7 +82,7 @@ namespace Game.Editor
             var moveis = Loc01Util.Group(FurnitureName, root);
             Loc01KitchenBuilder.Build(moveis, m);
             Loc01LivingBuilder.Build(moveis, m);
-            Loc01DecorBuilder.BuildWestWindows(root, moveis, m);
+            Loc01DecorBuilder.BuildWestWindows(root, m);
             Loc01DecorBuilder.BuildWallDecor(moveis);
             Loc01DetailBuilder.Build(moveis, m, structure.EastWallVisual.transform, structure.EastWallLow.transform, facade.FrontFull.transform, facade.FrontCut.transform);
         }
@@ -93,7 +98,7 @@ namespace Game.Editor
             var cam = go.AddComponent<Camera>();
             cam.orthographic = false;
             cam.fieldOfView = CameraFieldOfView;
-            cam.nearClipPlane = 1f;
+            cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 120f;
             cam.clearFlags = CameraClearFlags.Skybox; // pôr do sol; abaixo do horizonte vira o tom âmbar do chão do céu, nunca preto
             cam.backgroundColor = Loc01LightingBuilder.FogColor;
@@ -104,18 +109,24 @@ namespace Game.Editor
             var so = new SerializedObject(follow);
             so.FindProperty("target").objectReferenceValue = target;
             so.FindProperty("distance").floatValue = CameraDistance;
+            var min = so.FindProperty("focusMin");
+            min.vector3Value = new Vector3(Loc01Plan.WestX - 1f, min.vector3Value.y, min.vector3Value.z); // a casa começa em x = -8
             so.ApplyModifiedPropertiesWithoutUndo();
             return cam;
         }
 
-        /// <summary>Candidatos a tapar o Daniel: móveis e as paredes da frente (cortadas ou inteiras, térreo e 2º andar). A escada NÃO é candidata: fica opaca, colada na parede oeste.</summary>
+        /// <summary>Candidatos a tapar o Daniel: móveis (dos dois andares) e as paredes da frente (cortadas ou inteiras, térreo e 2º andar). A escada NÃO é candidata: fica opaca, colada na parede oeste.</summary>
         static void AddOcclusionFader(Camera cam, Transform target, Transform moveis, Loc01FacadeBuilder.Result facade, Loc01StructureBuilder.Result structure, Loc01UpperBuilder.Result upper)
         {
             var fader = cam.gameObject.AddComponent<OcclusionFader>();
             var so = new SerializedObject(fader);
             so.FindProperty("target").objectReferenceValue = target;
-            var roots = new[] { moveis, facade.FrontFull.transform, facade.FrontCut.transform, structure.EastWallVisual.transform, structure.EastWallLow.transform, upper.Front.transform, upper.FrontCut.transform };
-            SetArray(so.FindProperty("candidateRoots"), roots);
+            var roots = new System.Collections.Generic.List<Transform> { moveis, facade.FrontFull.transform, facade.FrontCut.transform, structure.EastWallVisual.transform, structure.EastWallLow.transform, upper.Front.transform, upper.FrontCut.transform };
+            roots.AddRange(upper.Rooms); // móveis do 2º andar: os cômodos são apertados
+            roots.Add(upper.Doors);      // cada porta com o batente é uma peça; as divisórias (1 m) ficam opacas
+            SetArray(so.FindProperty("candidateRoots"), roots.ToArray());
+            so.FindProperty("backZoneZ").floatValue = Loc01Plan.FaderBackZ;
+            so.FindProperty("backZoneX").floatValue = Loc01Plan.FaderBackX;
             var fridge = moveis.Find(Loc01KitchenBuilder.FridgeName);
             var fridgeRenderers = fridge != null ? fridge.GetComponentsInChildren<MeshRenderer>(true) : new MeshRenderer[0];
             var extra = so.FindProperty("extraTargets");
@@ -124,35 +135,57 @@ namespace Game.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void SetArray(SerializedProperty prop, Transform[] items)
-        {
-            prop.arraySize = items.Length;
-            for (int i = 0; i < items.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
-        }
-
-        // Trigger do interior: casa inteira nos dois andares (x -12,2..2,2; z -5,2..5,2; y 0..6,4)
+        // Trigger do interior: casa inteira nos dois andares (0,2 m além das paredes; y 0..6,4)
         static void BuildFacadeToggle(Transform parent, Loc01FacadeBuilder.Result facade, Loc01StructureBuilder.Result structure, Loc01UpperBuilder.Result upper, Loc01StairBuilder.Result stair, Transform player)
         {
             var go = new GameObject(InteriorTriggerName);
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(-5f, 3.2f, 0f);
+            go.transform.position = new Vector3(Loc01Plan.CenterX, 3.2f, Loc01Plan.CenterZ);
             var box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(14.4f, 6.4f, 10.4f);
+            box.size = new Vector3(Loc01Plan.Width + 0.4f, 6.4f, Loc01Plan.Depth + 0.4f);
             var toggle = go.AddComponent<HouseFacadeToggle>();
+            var ambient = new SerializedObject(go.AddComponent<InteriorAmbient>());
+            ambient.FindProperty("outsideSky").colorValue = Loc01LightingBuilder.OutsideSky;
+            ambient.FindProperty("outsideEquator").colorValue = Loc01LightingBuilder.OutsideEquator;
+            ambient.FindProperty("outsideGround").colorValue = Loc01LightingBuilder.OutsideGround;
+            ambient.FindProperty("insideSky").colorValue = Loc01LightingBuilder.InsideSky;
+            ambient.FindProperty("insideEquator").colorValue = Loc01LightingBuilder.InsideEquator;
+            ambient.FindProperty("insideGround").colorValue = Loc01LightingBuilder.InsideGround;
+            ambient.ApplyModifiedPropertiesWithoutUndo();
             var so = new SerializedObject(toggle);
             SetArray(so.FindProperty("roof"), new[] { facade.Roof });
-            SetArray(so.FindProperty("groundFront"), new[] { facade.FrontFull, structure.EastWallVisual });
+            SetArray(so.FindProperty("groundFront"), new[] { facade.FrontFull, structure.EastWallVisual, FindDeep(parent, Loc01YardScenery.WallAttachmentsName) });
             SetArray(so.FindProperty("groundFrontCut"), new[] { facade.FrontCut, structure.EastWallLow });
             SetArray(so.FindProperty("upperFloor"), new[] { upper.Base, stair.UpperGuard.gameObject }); // o guarda-corpo do vão é do 2º andar
             so.FindProperty("player").objectReferenceValue = player;
             SetArray(so.FindProperty("upperFront"), new[] { upper.Front });
             SetArray(so.FindProperty("upperFrontCut"), new[] { upper.FrontCut });
+            // desempenho: o que o 2º andar não mostra do térreo não é desenhado, e luz com sombra do outro andar (a laje a barra) é desligada
+            SetArray(so.FindProperty("groundInterior"), new[] { parent.Find(FurnitureName).gameObject });
+            var shadowed = System.Array.FindAll(parent.GetComponentsInChildren<Light>(true), l => l.type != LightType.Directional && l.shadows != LightShadows.None);
+            SetArray(so.FindProperty("groundLights"), System.Array.FindAll(shadowed, l => l.transform.position.y < Loc01Util.UpperFloorY));
+            SetArray(so.FindProperty("upperLights"), System.Array.FindAll(shadowed, l => l.transform.position.y > Loc01Util.UpperFloorY));
             so.ApplyModifiedPropertiesWithoutUndo();
+            var follow = new SerializedObject(parent.Find(CameraName).GetComponent<FollowCamera>());
+            follow.FindProperty("house").objectReferenceValue = toggle;
+            follow.FindProperty("indoorDistance").floatValue = IndoorCameraDistance;
+            follow.FindProperty("indoorPitch").floatValue = IndoorCameraPitch;
+            follow.ApplyModifiedPropertiesWithoutUndo();
+            var warmUp = new SerializedObject(parent.Find(CameraName).gameObject.AddComponent<SceneWarmUp>());
+            warmUp.FindProperty("house").objectReferenceValue = toggle;
+            warmUp.ApplyModifiedPropertiesWithoutUndo();
             toggle.SetLevel(HouseLevel.Outside); // estado inicial gravado na cena: fora da casa
         }
 
-        static void SetArray(SerializedProperty prop, GameObject[] items)
+        static GameObject FindDeep(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t.gameObject;
+            throw new System.InvalidOperationException("Grupo não montado: " + name);
+        }
+
+        static void SetArray(SerializedProperty prop, Object[] items)
         {
             prop.arraySize = items.Length;
             for (int i = 0; i < items.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];

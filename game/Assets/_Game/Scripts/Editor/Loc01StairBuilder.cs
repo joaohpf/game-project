@@ -17,9 +17,9 @@ namespace Game.Editor
         public const string UpperGuardName = "GuardaCorpoVao";
         public const int Risers = 16;
         public const float Tread = 0.25f;
-        public const float StartZ = -3.9f;   // face do 1º degrau (0,95 m de passagem até a parede da frente, para entrar pelo sul)
-        public const float Width = 1.0f;
-        public const float CenterX = -11.2f; // x -11,7..-10,7: colada na parede oeste do 2º andar (face interna em -11,7)
+        public const float StartZ = Loc01Plan.StairStartZ; // face do 1º degrau (0,9 m até a parede da frente, para entrar pelo sul)
+        public const float Width = Loc01Plan.StairWidth;
+        public const float CenterX = Loc01Plan.StairCenterX; // colada na parede oeste do 2º andar
         public static float Riser => Loc01Util.UpperFloorY / Risers;
         public static float EndZ => StartZ + Tread * (Risers - 1); // início do piso do 2º andar
         public static float RampDegrees => Mathf.Atan(Riser / Tread) * Mathf.Rad2Deg;
@@ -42,14 +42,24 @@ namespace Game.Editor
             {
                 float front = StartZ + Tread * (i - 1);
                 // Espelho: do topo do degrau anterior até o topo deste
-                Loc01Util.Box("Espelho" + i, g, new Vector3(CenterX, r * (i - 0.5f), front - 0.01f), new Vector3(Width, r, 0.02f), m.WoodDark, false, false);
+                Loc01Util.Box("Espelho" + i, g, new Vector3(CenterX, r * (i - 0.5f), front - 0.01f), new Vector3(Width, r, 0.02f), m.StairPlaster, false, false);
                 if (i == Risers) break; // o 16º degrau é o piso do 2º andar
-                Loc01Util.Box("Piso" + i, g, new Vector3(CenterX, r * i - 0.02f, front + Tread / 2f - 0.015f), new Vector3(Width, 0.04f, Tread + 0.03f), m.WoodLight, false, false);
+                Loc01Util.Box("Piso" + i, g, new Vector3(CenterX, r * i - 0.02f, front + Tread / 2f - 0.015f), new Vector3(Width, 0.045f, Tread + 0.05f), m.Wood, false, false);
                 // Laterais fechadas (perfil de degraus)
                 foreach (float sx in new[] { xw + 0.03f, xe - 0.03f })
-                    Loc01Util.Box("Lateral" + i, g, new Vector3(sx, r * i / 2f, front + Tread / 2f), new Vector3(0.06f, r * i, Tread), m.WoodLight, false, false);
+                    Loc01Util.Box("Lateral" + i, g, new Vector3(sx, r * i / 2f, front + Tread / 2f), new Vector3(0.06f, r * i, Tread), m.StairPlaster, false, false);
+            }
+            // Longarina de madeira acompanhando os degraus, pelos dois lados, com rodapé no chão
+            foreach (float sx in new[] { xw + 0.01f, xe - 0.01f })
+            {
+                Slanted(g, "Longarina", m.Wood, sx, StartZ, r * 0.55f, EndZ, Loc01Util.UpperFloorY - r * 0.45f, 0.06f);
+                g.GetChild(g.childCount - 1).localScale = new Vector3(0.045f, 0.2f, new Vector2(EndZ - StartZ, Loc01Util.UpperFloorY - r).magnitude);
+                Loc01Util.Box("RodapeEscada", g, new Vector3(sx, 0.06f, (StartZ + EndZ) / 2f), new Vector3(0.05f, 0.12f, EndZ - StartZ), m.Wood, false, false);
             }
             BuildRails(g, guard, m);
+            // chanfro só nas peças de madeira: no reboco ele desenharia frisos entre os degraus
+            foreach (Transform piece in g)
+                if (piece.name.StartsWith("Piso") || piece.name == "Longarina") Loc01Bevel.Apply(piece.gameObject, 0.012f);
             BuildColliders(g);
             return new Result { Stair = g, UpperGuard = guard };
         }

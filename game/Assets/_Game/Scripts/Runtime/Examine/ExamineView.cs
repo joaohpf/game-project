@@ -27,6 +27,11 @@ namespace Game.Examine
         [SerializeField] float inertiaDamping = 9f;
         [SerializeField] float vignetteAlpha = 0.55f;
 
+        // zoom de um papel (bilhete): no meio da tela, limitado pela altura e pela largura
+        public const float ZoomHeightFraction = 0.7f, ZoomWidthFraction = 0.8f;
+        Vector2 _center;
+        float _height, _width;
+
         Transform _pivot, _object;
         float _yaw, _pitch, _yawVelocity;
         bool _fadeIn;
@@ -37,7 +42,6 @@ namespace Game.Examine
         public bool IsOpen => _object != null;
         public bool Rotatable { get; private set; }
         public bool IsJolting => _joltTime >= 0f;
-        public float HeightFraction => heightFraction;
         public Transform Object => _object;
         public float Yaw => _yaw;
 
@@ -58,9 +62,31 @@ namespace Game.Examine
         public bool BackVisible => IsOpen && Vector3.Dot(_object.TransformDirection(Vector3.back), -viewCamera.transform.forward) < BackThreshold;
 
         /// <summary>Abre o close com uma cópia do objeto. 'baseEuler' é a pose inicial do objeto em relação à câmera (frente = -Z local).</summary>
-        public void Open(Transform source, Vector3 baseEuler, float startYaw, float startPitch, bool rotatable)
+        public void Open(Transform source, Vector3 baseEuler, float startYaw, float startPitch, bool rotatable) =>
+            Show(source, baseEuler, startYaw, startPitch, rotatable, viewportCenter, heightFraction, float.PositiveInfinity);
+
+        /// <summary>Um objeto chato sozinho, de frente, no meio da tela e o maior que couber.</summary>
+        public void OpenZoom(Transform source) =>
+            Show(source, Vector3.zero, 0f, 0f, false, new Vector2(0.5f, 0.5f), ZoomHeightFraction, ZoomWidthFraction);
+
+        /// <summary>O ponto da tela (pixels) cai no retângulo que a parte ocupa? (o clone não tem colisores: vale a projeção)</summary>
+        public bool ContainsScreenPoint(Transform part, Vector2 screen)
+        {
+            if (!IsOpen || part == null || viewCamera == null) return false;
+            Place();
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            foreach (var corner in MeshCorners(part))
+            {
+                Vector2 p = viewCamera.WorldToScreenPoint(corner);
+                min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+            }
+            return screen.x >= min.x && screen.x <= max.x && screen.y >= min.y && screen.y <= max.y;
+        }
+
+        void Show(Transform source, Vector3 baseEuler, float startYaw, float startPitch, bool rotatable, Vector2 center, float height, float width)
         {
             Close();
+            _center = center; _height = height; _width = width;
             _pivot = new GameObject("ExamePivo").transform;
             _pivot.SetParent(transform, false);
             var clone = Instantiate(source.gameObject, _pivot);
@@ -85,7 +111,7 @@ namespace Game.Examine
             Place();
         }
 
-        /// <summary>Escala o objeto até ocupar 'heightFraction' da altura da tela a 'distance' e centraliza os renderers no pivô.</summary>
+        /// <summary>Escala o objeto até a fração pedida da tela (altura e, no zoom, largura) a 'distance' e centraliza os renderers no pivô.</summary>
         void Frame()
         {
             _pivot.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -95,7 +121,8 @@ namespace Game.Examine
             var bounds = new Bounds(corners[0], Vector3.zero);
             foreach (var c in corners) bounds.Encapsulate(c);
             float viewHeight = 2f * distance * Mathf.Tan(viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            float scale = heightFraction * viewHeight / Mathf.Max(0.001f, bounds.size.y);
+            float scale = _height * viewHeight / Mathf.Max(0.001f, bounds.size.y);
+            if (!float.IsInfinity(_width)) scale = Mathf.Min(scale, _width * viewHeight * viewCamera.aspect / Mathf.Max(0.001f, bounds.size.x));
             _object.localPosition -= bounds.center;
             _pivot.localScale = Vector3.one * scale;
         }
@@ -179,7 +206,7 @@ namespace Game.Examine
         {
             if (!IsOpen || viewCamera == null) return;
             var ct = viewCamera.transform;
-            var pos = viewCamera.ViewportToWorldPoint(new Vector3(viewportCenter.x, viewportCenter.y, distance));
+            var pos = viewCamera.ViewportToWorldPoint(new Vector3(_center.x, _center.y, distance));
             var rot = ct.rotation * Quaternion.Euler(_pitch, _yaw, 0f);
             if (_joltTime >= 0f)
             {

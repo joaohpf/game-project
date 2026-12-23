@@ -17,6 +17,7 @@ namespace Game.Editor
         public const string BoxName = "CaixaDeFala";
         public const string PlateName = "PlacaNome";
         public const string VignetteName = "VinhetaExame";
+        public const string SelectionLabelName = "NomeSelecao";
         public static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
         public static readonly Color TextColor = new Color(0.93f, 0.9f, 0.84f);
         public static readonly Color NameColor = new Color(0.96f, 0.86f, 0.66f);
@@ -29,6 +30,7 @@ namespace Game.Editor
             public ChoiceView Choices;
             public HudTextView Hud;
             public CanvasGroup Vignette;
+            public Text SelectionLabel;
         }
 
         public static Result Build(Transform parent)
@@ -60,12 +62,13 @@ namespace Game.Editor
             left.gameObject.SetActive(false);
             right.gameObject.SetActive(false);
 
-            var box = BuildBox(t, serif, out var view, left, right);
+            BuildBox(t, serif, out var view, left, right);
             var choices = BuildChoices(t, serif);
             var hud = BuildHud(t, serif);
+            var label = BuildSelectionLabel(t, serif);
             choices.Hide();
             view.Hide();
-            return new Result { Canvas = canvas, Box = view, Choices = choices, Hud = hud, Vignette = vignetteGroup };
+            return new Result { Canvas = canvas, Box = view, Choices = choices, Hud = hud, Vignette = vignetteGroup, SelectionLabel = label };
         }
 
         static GameObject BuildBox(Transform canvas, Font serif, out DialogueBoxView view, Image left, Image right)
@@ -147,6 +150,20 @@ namespace Game.Editor
             so.FindProperty("objective").objectReferenceValue = objective;
             so.ApplyModifiedPropertiesWithoutUndo();
             return hud;
+        }
+
+        /// <summary>Nome flutuando acima da setinha (a SelectionArrow o posiciona na tela); começa escondido.</summary>
+        static Text BuildSelectionLabel(Transform canvas, Font serif)
+        {
+            var label = Text(canvas, SelectionLabelName, serif, 44, new Color(1f, 0.93f, 0.78f, 1f), TextAnchor.LowerCenter, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            label.rectTransform.pivot = new Vector2(0.5f, 0f);
+            label.rectTransform.sizeDelta = new Vector2(400f, 60f);
+            label.fontStyle = FontStyle.Bold;
+            var border = label.gameObject.AddComponent<Outline>();
+            border.effectColor = new Color(0.12f, 0.07f, 0.03f, 1f);
+            border.effectDistance = new Vector2(2.5f, -2.5f);
+            label.enabled = false;
+            return label;
         }
 
         static void SetArray<T>(SerializedProperty prop, T[] items) where T : Object

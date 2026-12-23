@@ -32,18 +32,20 @@ namespace Game.Tests.EditMode
                     Assert.GreaterOrEqual(c.bounds.min.x - stairEast, Loc01KitchenBuilder.StairClearance, part.name + ": folga até a escada menor que 0,9 m");
             }
             // Nenhum colisor de móvel na faixa de entrada da escada (pé dela até a parede da frente, 0,9 m a leste da lateral)
-            float zMin = -4.85f, zMax = Loc01StairBuilder.StartZ;
-            var strip = new Bounds(new Vector3((-11.85f + stairEast + 0.9f) / 2f, 1f, (zMin + zMax) / 2f), new Vector3(stairEast + 0.9f + 11.85f, 2f, zMax - zMin));
+            float zMin = Loc01Plan.InSouth, zMax = Loc01StairBuilder.StartZ;
+            var strip = new Bounds(new Vector3((Loc01Plan.InWest + stairEast + 0.9f) / 2f, 1f, (zMin + zMax) / 2f), new Vector3(stairEast + 0.9f - Loc01Plan.InWest, 2f, zMax - zMin));
             foreach (var c in Find(Loc01HouseBuilder.FurnitureName).GetComponentsInChildren<BoxCollider>().Where(c => !c.isTrigger))
                 Assert.IsFalse(c.bounds.Intersects(strip), "Móvel na faixa de passagem da escada: " + c.name);
         }
 
         [Test]
-        public void KitchenTable_StaysInTheKitchenWhereTheStairWas()
+        public void KitchenTable_StaysInTheKitchen()
         {
             var table = Find(Loc01KitchenBuilder.TableName);
-            Assert.That(table.position.x, Is.InRange(-8.6f, -7.0f));
-            Assert.That(table.position.z, Is.InRange(-3.5f, -0.5f));
+            Assert.That(table.position.x, Is.InRange(Loc01StairBuilder.CenterX, Loc01Plan.KitchenLivingX - 1f));
+            Assert.That(table.position.z, Is.InRange(Loc01Plan.InSouth, Loc01Plan.CounterZ - 1.5f));
+            var b = table.GetComponent<BoxCollider>().bounds;
+            Assert.GreaterOrEqual(Loc01Plan.CounterZ - 0.35f - b.max.z, 1f, "Mesa a menos de 1 m dos balcões");
         }
 
         // ---------- Guarda-corpo do vão ----------
@@ -183,7 +185,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, sprite.position.y - sprite.localScale.y / 2f - bruna.position.y, 0.05f, "Pé do sprite no chão");
             Assert.IsNotNull(sprite.GetComponent<YBillboard>());
             var mat = sprite.GetComponent<MeshRenderer>().sharedMaterial;
-            Assert.AreEqual("Universal Render Pipeline/Unlit", mat.shader.name);
+            Assert.AreEqual(Loc01SpriteCharacter.SpriteShaderName, mat.shader.name);
             Assert.AreEqual(1f, mat.GetFloat("_AlphaClip"));
             Assert.AreEqual("SPR_Bruna_Casa", mat.GetTexture("_BaseMap").name, "Folha errada");
             Assert.AreEqual(DanielController.CellST(Loc01BrunaBuilder.Pose), mat.GetVector("_BaseMap_ST"), "Pose de lado para a grelha");

@@ -15,6 +15,6 @@ namespace Game.Editor
         public const int Pose = 1;
 
         public static GameObject Build(Transform parent) =>
-            Loc01SpriteCharacter.BuildStatic(parent, GustavoName, SheetPath, "M_Gustavo_Casa", Position, Pose);
+            Loc01SpriteCharacter.BuildStatic(parent, GustavoName, SheetPath, "M_Gustavo_Casa", Position, Pose, 2);
     }
 }

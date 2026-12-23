@@ -63,3 +63,7 @@ Thumbs.db
 CLAUDE.local.md
 AGENTS.local.md
 .omp/*.local.*
+
+# Cenas e arquivos temporários dos testes
+/game/Assets/_Game/TestsTemp*
+/Logs/

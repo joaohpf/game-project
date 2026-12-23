@@ -12,23 +12,33 @@ namespace Game.Editor
         public const string FridgeName = "Geladeira";
         public const string StoveName = "Fogao";
         public const string TableName = "MesaCozinha";
-        // Mesa no lugar antigo da escada (centro x -7,8; z -1,9), girada 90 graus (lado comprido no eixo z).
-        // A escada agora fica colada na parede oeste (x -11,7..-10,7): sobra mais de 1,4 m livre entre a lateral dela e as cadeiras.
-        public const float TableX = -7.8f;
-        public const float TableGz = 1.9f;
+        // Mesa com o lado comprido no eixo z; a escada fica colada na parede oeste.
+        public const float TableX = Loc01Plan.TableX;
+        public const float TableGz = -Loc01Plan.TableZ;
         public const float StairClearance = 0.9f; // folga mínima exigida entre a mesa/cadeiras e a lateral da escada
+
+        static Loc01KitchenFinish.Materials _finish;
 
         public static void Build(Transform moveis, Loc01Materials m)
         {
+            _finish = Loc01KitchenFinish.Create(m);
+            int first = moveis.childCount;
             BuildFridge(moveis, m);
-            Counter(moveis, m, "BalcaoEsquerdo", -9.95f, 1.4f, m.WoodDark, 2);
-            Counter(moveis, m, "BalcaoDireito", -6.63f, 1.05f, m.WoodDark, 2);
+            Counter(moveis, m, "BalcaoEsquerdo", Loc01Plan.WestCounterX, Loc01Plan.WestCounterWidth, _finish.Counter, 1);
+            Counter(moveis, m, "BalcaoDireito", Loc01Plan.EastCounterX, Loc01Plan.EastCounterWidth, _finish.Counter, 2);
             BuildSink(moveis, m);
             BuildStove(moveis, m);
             BuildUpperCabinets(moveis, m);
             BuildTable(moveis, m);
             BuildTrash(moveis, m);
             BuildItems(moveis, m);
+            // quinas chanfradas em tudo que é caixa dos móveis (não nos azulejos nem no tapete)
+            for (int i = first; i < moveis.childCount; i++)
+            {
+                var piece = moveis.GetChild(i);
+                if (piece.name != "Azulejos" && piece.name != "TapeteCozinha") Loc01Bevel.ApplyAll(piece, Loc01KitchenFinish.BevelRadius);
+            }
+            Loc01KitchenLife.Build(moveis, m, _finish);
         }
 
         public const string FridgeHingeName = "PivotePortaInferior";
@@ -41,12 +51,12 @@ namespace Game.Editor
         /// </summary>
         static void BuildFridge(Transform moveis, Loc01Materials m)
         {
-            var g = P.Furniture(moveis, FridgeName, -11.3f, -4.3f);
+            var g = P.Furniture(moveis, FridgeName, Loc01Plan.FridgeX, -Loc01Plan.FridgeZ);
             P.GBox(g, "Base", 0f, 0.04f, 0f, 0.86f, 0.08f, 0.76f, m.Black);
             P.GBox(g, "Costas", 0f, 0.95f, -0.38f, 0.9f, 1.9f, 0.04f, m.Inox);
-            P.GBox(g, "LadoEsquerdo", -0.43f, 0.95f, 0f, 0.04f, 1.9f, 0.8f, m.Inox);
-            P.GBox(g, "LadoDireito", 0.43f, 0.95f, 0f, 0.04f, 1.9f, 0.8f, m.Inox);
-            P.GBox(g, "Teto", 0f, 1.88f, 0f, 0.9f, 0.04f, 0.8f, m.Inox);
+            P.GBox(g, "LadoEsquerdo", -0.43f, 0.95f, 0f, 0.04f, 1.9f, 0.8f, _finish.Steel);
+            P.GBox(g, "LadoDireito", 0.43f, 0.95f, 0f, 0.04f, 1.9f, 0.8f, _finish.Steel);
+            P.GBox(g, "Teto", 0f, 1.88f, 0f, 0.9f, 0.04f, 0.8f, _finish.Steel);
             P.GBox(g, "FundoInterno", 0f, 0.95f, -0.355f, 0.82f, 1.76f, 0.01f, m.White);
             P.GBox(g, "Piso", 0f, 0.1f, 0f, 0.82f, 0.04f, 0.72f, m.White);
             foreach (float y in new[] { 0.45f, 0.8f, 1.15f })
@@ -80,24 +90,22 @@ namespace Game.Editor
         {
             var hinge = Loc01Util.Group(hingeName, fridge);
             hinge.localPosition = new Vector3(-0.43f, 0f, -0.405f);
-            Loc01Util.Box(name, hinge, new Vector3(0.43f, centerY, 0f), new Vector3(0.86f, height, 0.02f), m.Inox);
+            Loc01Util.Box(name, hinge, new Vector3(0.43f, centerY, 0f), new Vector3(0.86f, height, 0.02f), _finish.Steel);
             Loc01Util.Box("Puxador", hinge, new Vector3(0.75f, handleY, -0.025f), new Vector3(0.04f, handleHeight, 0.04f), m.Black);
         }
 
-        /// <summary>Balcão de baixo: corpo, tampo, portas e puxadores. 'doors' = número de portas na frente.</summary>
+        /// <summary>Balcão de baixo: corpo, tampo com borda saliente e portas com moldura. 'doors' = número de portas na frente.</summary>
         static Transform Counter(Transform moveis, Loc01Materials m, string name, float x, float width, Material top, int doors)
         {
-            var g = P.Furniture(moveis, name, x, -4.5f);
-            P.GBox(g, "Rodape", 0f, 0.04f, 0f, width - 0.04f, 0.08f, 0.64f, m.Black);
-            P.GBox(g, "Armario", 0f, 0.47f, 0f, width, 0.78f, 0.7f, m.WoodLight);
-            P.GBox(g, "Tampo", 0f, 0.88f, 0.01f, width + 0.02f, 0.06f, 0.74f, top);
-            float doorW = (width - 0.1f) / doors;
+            var g = P.Furniture(moveis, name, x, -Loc01Plan.CounterZ);
+            P.GBox(g, "Rodape", 0f, 0.05f, -0.03f, width - 0.04f, 0.1f, 0.6f, m.Black);
+            P.GBox(g, "Armario", 0f, 0.475f, 0f, width, 0.77f, 0.7f, _finish.Body);
+            P.GBox(g, "Tampo", 0f, 0.885f, 0.025f, width + 0.02f, 0.05f, 0.77f, top);
+            float doorW = (width - 0.08f) / doors;
             for (int i = 0; i < doors; i++)
             {
-                float dx = -width / 2f + 0.05f + doorW * (i + 0.5f);
-                P.GBox(g, "Porta" + (i + 1), dx, 0.47f, 0.355f, doorW - 0.02f, 0.7f, 0.02f, m.WoodDark);
-                float hx = dx + (i % 2 == 0 ? 1 : -1) * (doorW / 2f - 0.1f);
-                P.GBox(g, "Puxador" + (i + 1), hx, 0.72f, 0.38f, 0.025f, 0.12f, 0.025f, m.Black);
+                float dx = -width / 2f + 0.04f + doorW * (i + 0.5f);
+                Loc01KitchenFinish.Door(g, _finish, i + 1, dx, 0.475f, doorW, 0.71f, 0.35f, i % 2 == 0 ? 1 : -1, 0.68f);
             }
             P.Collider(g, 0f, 0.45f, 0f, width, 0.9f, 0.7f);
             return g;
@@ -105,7 +113,7 @@ namespace Game.Editor
 
         static void BuildSink(Transform moveis, Loc01Materials m)
         {
-            var g = Counter(moveis, m, "Pia", -8.7f, 1.2f, m.Inox, 2);
+            var g = Counter(moveis, m, "Pia", Loc01Plan.SinkX, Loc01Plan.SinkWidth, _finish.Steel, 2);
             P.GBox(g, "Cuba", 0f, 0.915f, 0.02f, 0.8f, 0.02f, 0.45f, m.DarkMetal);
             P.GBox(g, "RalosCuba", 0f, 0.93f, 0.02f, 0.78f, 0.005f, 0.43f, m.Black);
             P.Cyl(g, "Torneira", 0f, 1.05f, -0.25f, 0.025f, 0.3f, m.Inox);
@@ -116,13 +124,13 @@ namespace Game.Editor
 
         static void BuildStove(Transform moveis, Loc01Materials m)
         {
-            var g = P.Furniture(moveis, StoveName, -7.63f, -4.5f);
+            var g = P.Furniture(moveis, StoveName, Loc01Plan.StoveX, -Loc01Plan.CounterZ);
             // Fogão do Poly Haven (0,5 m de largura) dentro do vão de 0,95 m do Godot, com balcões de enchimento dos lados
             Loc01Props.Place("electric_stove", g, "ModeloFogao", Vector3.zero, 180f, 0.9f);
             foreach (float side in new[] { -1f, 1f })
             {
-                P.GBox(g, "Enchimento", side * 0.37f, 0.45f, 0f, 0.21f, 0.86f, 0.68f, m.WoodLight);
-                P.GBox(g, "TampoEnchimento", side * 0.37f, 0.88f, 0.01f, 0.23f, 0.06f, 0.74f, m.WoodDark);
+                P.GBox(g, "Enchimento", side * 0.37f, 0.45f, 0f, 0.21f, 0.86f, 0.68f, _finish.Body);
+                P.GBox(g, "TampoEnchimento", side * 0.37f, 0.88f, 0.01f, 0.23f, 0.05f, 0.76f, _finish.Counter);
             }
             P.Collider(g, 0f, 0.45f, 0f, 0.95f, 0.9f, 0.7f);
         }
@@ -130,12 +138,14 @@ namespace Game.Editor
         static void BuildUpperCabinets(Transform moveis, Loc01Materials m)
         {
             // Azulejo atrás da bancada, do tampo até os armários de cima
-            P.GBox(moveis, "Azulejos", -8.35f, 1.25f, -4.84f, 4.6f, 0.69f, 0.03f, m.Azulejo);
-            UpperCabinet(moveis, m, "ArmarioAltoEsquerdo", -9.5f, 2.3f, 3);
-            // Suposição: 1,0 m (no Godot 1,4 m) para não entrar na coifa
-            UpperCabinet(moveis, m, "ArmarioAltoDireito", -6.6f, 1.0f, 2);
+            const float x0 = Loc01Plan.WestCounterX - Loc01Plan.WestCounterWidth / 2f;
+            const float x1 = Loc01Plan.EastCounterX + Loc01Plan.EastCounterWidth / 2f;
+            P.GBox(moveis, "Azulejos", (x0 + x1) / 2f, 1.25f, -(Loc01Plan.InNorth - 0.01f), x1 - x0, 0.69f, 0.03f, m.Azulejo);
+            const float leftEnd = Loc01Plan.SinkX + Loc01Plan.SinkWidth / 2f - 0.05f; // até a coifa
+            UpperCabinet(moveis, m, "ArmarioAltoEsquerdo", (x0 + leftEnd) / 2f, leftEnd - x0, 3);
+            UpperCabinet(moveis, m, "ArmarioAltoDireito", Loc01Plan.EastCounterX, Loc01Plan.EastCounterWidth - 0.02f, 2);
 
-            var hood = P.Furniture(moveis, "Coifa", -7.63f, -4.55f);
+            var hood = P.Furniture(moveis, "Coifa", Loc01Plan.StoveX, -(Loc01Plan.CounterZ + 0.05f));
             P.GBox(hood, "Corpo", 0f, 1.7f, 0f, 0.9f, 0.3f, 0.6f, m.Inox);
             P.GBox(hood, "Aba", 0f, 1.54f, 0.04f, 0.9f, 0.04f, 0.64f, m.DarkMetal);
             P.GBox(hood, "Chamine", 0f, 2.3f, -0.1f, 0.3f, 0.9f, 0.25f, m.Inox);
@@ -143,14 +153,14 @@ namespace Game.Editor
 
         static void UpperCabinet(Transform moveis, Loc01Materials m, string name, float x, float width, int doors)
         {
-            var g = P.Furniture(moveis, name, x, -4.65f);
-            P.GBox(g, "Corpo", 0f, 1.95f, 0f, width, 0.7f, 0.4f, m.WoodLight);
+            var g = P.Furniture(moveis, name, x, -(Loc01Plan.InNorth - 0.2f));
+            P.GBox(g, "Corpo", 0f, 1.95f, 0f, width, 0.7f, 0.4f, _finish.Body);
+            P.GBox(g, "Cornija", 0f, 2.32f, 0.025f, width + 0.05f, 0.05f, 0.46f, _finish.Door);
             float doorW = width / doors;
             for (int i = 0; i < doors; i++)
             {
                 float dx = -width / 2f + doorW * (i + 0.5f);
-                P.GBox(g, "Porta" + (i + 1), dx, 1.95f, 0.205f, doorW - 0.04f, 0.62f, 0.02f, m.WoodDark);
-                P.GBox(g, "Puxador" + (i + 1), dx + (i % 2 == 0 ? 1 : -1) * (doorW / 2f - 0.1f), 1.7f, 0.23f, 0.025f, 0.1f, 0.025f, m.Black);
+                Loc01KitchenFinish.Door(g, _finish, i + 1, dx, 1.95f, doorW - 0.01f, 0.66f, 0.2f, i % 2 == 0 ? 1 : -1, 1.75f);
             }
             P.Collider(g, 0f, 1.95f, 0f, width, 0.7f, 0.4f);
         }
@@ -158,19 +168,22 @@ namespace Game.Editor
         static void BuildTable(Transform moveis, Loc01Materials m)
         {
             var g = P.Furniture(moveis, TableName, TableX, TableGz, 90f); // tampo 1,5 x 0,9 (x local vira z do mundo)
-            P.GBox(g, "Tampo", 0f, 0.75f, 0f, 1.5f, 0.06f, 0.9f, m.WoodLight);
+            P.GBox(g, "Tampo", 0f, 0.755f, 0f, 1.54f, 0.05f, 0.94f, _finish.Table);
             P.GBox(g, "Toalha", 0f, 0.783f, 0f, 1.0f, 0.008f, 0.76f, m.Fabric);
-            P.GBox(g, "TravessaFrente", 0f, 0.68f, 0.37f, 1.3f, 0.08f, 0.04f, m.WoodDark);
-            P.GBox(g, "TravessaTras", 0f, 0.68f, -0.37f, 1.3f, 0.08f, 0.04f, m.WoodDark);
+            P.GBox(g, "TravessaFrente", 0f, 0.68f, 0.37f, 1.3f, 0.08f, 0.04f, _finish.Body);
+            P.GBox(g, "TravessaTras", 0f, 0.68f, -0.37f, 1.3f, 0.08f, 0.04f, _finish.Body);
             foreach (float sx in new[] { -0.65f, 0.65f })
                 foreach (float sz in new[] { -0.35f, 0.35f })
-                    P.Cyl(g, "Perna", sx, 0.36f, sz, 0.04f, 0.72f, m.WoodDark);
+                    P.GBox(g, "Perna", sx, 0.36f, sz, 0.075f, 0.72f, 0.075f, _finish.Body);
             P.Collider(g, 0f, 0.39f, 0f, 1.5f, 0.78f, 0.9f);
 
-            // Três cadeiras: duas do lado oeste e uma na ponta sul
-            Chair(moveis, "Cadeira1", TableX - 0.95f, TableGz - 0.35f, 90f);   // oeste, olha para o leste
-            Chair(moveis, "Cadeira2", TableX - 0.95f, TableGz + 0.35f, 90f);
+            // Seis cadeiras: duas de cada lado comprido e uma em cada ponta (ângulos um pouco tortos, como mesa em uso)
+            Chair(moveis, "Cadeira1", TableX - 0.85f, TableGz - 0.35f, 90f);   // oeste, olha para o leste
+            Chair(moveis, "Cadeira2", TableX - 0.9f, TableGz + 0.35f, 99f);
             Chair(moveis, "Cadeira3", TableX, TableGz + 1.05f, 0f);            // ponta sul, olha para o norte
+            Chair(moveis, "Cadeira4", TableX + 0.85f, TableGz - 0.35f, 270f);  // leste, olha para o oeste
+            Chair(moveis, "Cadeira5", TableX + 0.92f, TableGz + 0.36f, 260f);
+            Chair(moveis, "Cadeira6", TableX + 0.04f, TableGz - 1.05f, 184f);  // ponta norte, olha para o sul
         }
 
         static void Chair(Transform moveis, string name, float x, float gz, float heading)
@@ -180,7 +193,7 @@ namespace Game.Editor
 
         static void BuildTrash(Transform moveis, Loc01Materials m)
         {
-            var g = P.Furniture(moveis, "Lixeira", -11.45f, -2.55f); // junto da parede oeste, ao norte da escada (o canto sul agora é a entrada dela)
+            var g = P.Furniture(moveis, "Lixeira", Loc01Plan.InWest + 0.3f, -(Loc01Plan.InNorth - 0.3f)); // no canto, ao norte da escada
             P.Cyl(g, "Corpo", 0f, 0.3f, 0f, 0.25f, 0.6f, m.DarkMetal);
             P.Cyl(g, "Tampa", 0f, 0.62f, 0f, 0.26f, 0.04f, m.Inox);
             P.GBox(g, "Pedal", 0f, 0.04f, 0.27f, 0.12f, 0.03f, 0.08f, m.Black);
@@ -190,18 +203,19 @@ namespace Game.Editor
         /// <summary>Objetos de cena em cima dos móveis (tampos a 0,91 m), cesto, tapete e coisas na parede.</summary>
         static void BuildItems(Transform moveis, Loc01Materials m)
         {
-            var rug = P.Furniture(moveis, "TapeteCozinha", -8.7f, -3.55f);
+            var rug = P.Furniture(moveis, "TapeteCozinha", Loc01Plan.SinkX + 0.3f, -(Loc01Plan.CounterZ - 0.75f));
             P.GBox(rug, "PanoDoTapete",0f, 0.012f, 0f, 1.4f, 0.024f, 0.7f, m.RugKitchen);
 
-            Loc01Props.Place("pot_enamel_01", moveis, "PanelaFogao", P.G(-7.63f, 0.91f, -4.5f), 180f, 0.2f);
-            Loc01Props.Place("jug_01", moveis, "Jarra", P.G(-10.35f, 0.91f, -4.45f), 180f, 0.24f);
-            Loc01Props.Place("wooden_cutting_board", moveis, "TabuaCorte", P.G(-9.7f, 0.91f, -4.45f), 180f, 0.03f);
-            Loc01Props.Place("vintage_microwave", moveis, "Microondas", P.G(-6.63f, 0.91f, -4.45f), 180f, 0.3f);
-            Loc01Props.Place("brass_pan_01", moveis, "FrigideiraLatao", P.G(-9.1f, 0.91f, -4.6f), 180f, 0.06f);
+            const float z = Loc01Plan.CounterZ;
+            Loc01Props.Place("pot_enamel_01", moveis, "PanelaFogao", new Vector3(Loc01Plan.StoveX, 0.91f, z), 180f, 0.2f);
+            Loc01Props.Place("jug_01", moveis, "Jarra", new Vector3(Loc01Plan.WestCounterX - 0.2f, 0.91f, z - 0.08f), 180f, 0.24f);
+            Loc01Props.Place("wooden_cutting_board", moveis, "TabuaCorte", new Vector3(Loc01Plan.WestCounterX + 0.17f, 0.91f, z - 0.1f), 180f, 0.03f);
+            Loc01Props.Place("vintage_microwave", moveis, "Microondas", new Vector3(Loc01Plan.EastCounterX + 0.05f, 0.91f, z - 0.03f), 180f, 0.3f);
+            Loc01Props.Place("brass_pan_01", moveis, "FrigideiraLatao", new Vector3(Loc01Plan.SinkX - 0.45f, 0.91f, z + 0.1f), 180f, 0.06f);
 
             Loc01Props.Place("wooden_bowl_01", moveis, "Fruteira", P.G(TableX, 0.79f, TableGz - 0.35f), 0f, 0.1f);
             Loc01Props.Place("tea_set_01", moveis, "ServicoDeCha", P.G(TableX, 0.79f, TableGz + 0.3f), 0f, 0.1f);
-            Loc01Props.Place("wicker_basket_01", moveis, "Cesto", P.G(-11.45f, 0f, -0.9f), 90f, 0.22f);
+            Loc01Props.Place("wicker_basket_01", moveis, "Cesto", new Vector3(Loc01Plan.InWest + 0.85f, 0f, Loc01Plan.InNorth - 0.42f), 90f, 0.22f);
         }
     }
 }

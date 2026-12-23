@@ -24,8 +24,8 @@ namespace Game.Editor
         public const float FrameHeightPx = Loc01SpriteCharacter.FrameHeightPx;
         public const float SpriteHeight = Loc01SpriteCharacter.SpriteHeight;
         public const float SpriteWidth = Loc01SpriteCharacter.SpriteWidth;
-        // Prólogo: começa na cozinha, a ~2,2 m da frente da geladeira (precisa andar até ela). A escada fica colada na parede oeste (x < -10,7) e a mesa em x -8,3..-7,3, z -2,7..-1,1: a reta câmera-Daniel (câmera a +x,-z) passa longe dos dois e sem móveis; a geladeira fica à esquerda na tela.
-        public static readonly Vector3 StartPosition = new Vector3(-9.2f, 0.03f, 3.0f);
+        // Prólogo: começa na cozinha, perto da geladeira (precisa andar até ela). A reta câmera-Daniel (câmera a +x,-z) não passa pela escada.
+        public static Vector3 StartPosition => Loc01Plan.DanielStart;
 
         public static GameObject Build(Transform parent)
         {
@@ -43,15 +43,14 @@ namespace Game.Editor
             cc.stepOffset = 0.3f;
             cc.slopeLimit = 45f; // a rampa da escada tem 37,5 graus
 
-            var mr = Loc01SpriteCharacter.BuildSprite(root.transform, mat);
+            Loc01SpriteCharacter.BuildSprite(root.transform, mat);
             Loc01SpriteCharacter.BuildShadowBlob(root.transform);
 
             var ctrl = root.AddComponent<DanielController>();
             var so = new SerializedObject(ctrl);
             so.FindProperty("moveAction").objectReferenceValue = FindAction("Player/Move");
             so.FindProperty("sprintAction").objectReferenceValue = FindAction("Player/Sprint");
-            so.FindProperty("spriteRenderer").objectReferenceValue = mr;
-            so.FindProperty("walkSheet").objectReferenceValue = Loc01SpriteCharacter.ConfigureSheet(WalkSheetPath);
+            so.FindProperty("animator").objectReferenceValue = Loc01SpriteCharacter.BuildAnimator(root, SheetPath, 0);
             so.ApplyModifiedPropertiesWithoutUndo();
             return root;
         }

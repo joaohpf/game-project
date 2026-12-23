@@ -16,6 +16,8 @@ namespace Game.Editor
         public const string AirConName = "ArCondicionado";
         public const string LightsName = "VaralDeLuzinhas";
         public const string GasName = "Botijao";
+        /// <summary>O que está preso na face externa da parede leste: some junto com ela (HouseFacadeToggle).</summary>
+        public const string WallAttachmentsName = "EastWallAttachments";
         public static readonly Vector3 TreePosition = new Vector3(5.4f, 0f, 3.7f);
 
         public static void Build(Transform yard, Loc01Materials house, Loc01YardMaterials y)
@@ -63,7 +65,8 @@ namespace Game.Editor
             Loc01Props.Place("garden_hose_wall_mounted_01", yard, "Mangueira", new Vector3(8.2f, 0.78f, 4.72f), 180f, 0.56f);
 
             // Ar-condicionado na parede leste da casa (face externa em x = 2,15), com grade e abas
-            var ac = P.At(yard, AirConName, 2.3f, 0f, -3.7f);
+            var attached = Loc01Util.Group(WallAttachmentsName, yard);
+            var ac = P.At(attached, AirConName, Loc01Plan.EastX + 0.3f, 0f, -2.6f);
             Loc01Util.Box("Corpo", ac, new Vector3(0f, 2.22f, 0f), new Vector3(0.3f, 0.55f, 0.8f), house.White);
             Loc01Util.Box("Frente", ac, new Vector3(0.152f, 2.22f, 0f), new Vector3(0.01f, 0.5f, 0.74f), house.DarkMetal, false, false);
             var fan = Loc01Prims.Cyl(ac, "Grade", 0f, 2.22f, 0f, 0.2f, 0.01f, house.Black);
@@ -74,11 +77,11 @@ namespace Game.Editor
             Loc01Util.Box("Suporte", ac, new Vector3(-0.1f, 1.92f, 0f), new Vector3(0.12f, 0.04f, 0.7f), house.DarkMetal, false, false);
 
             // Medidor de luz (caixa do Poly Haven) e eletroduto
-            var box = Loc01Props.Place("power_box_01", yard, "Medidor", new Vector3(2.2f, 1.1f, -2.5f), 90f, 0.5f);
+            var box = Loc01Props.Place("power_box_01", attached, "Medidor", new Vector3(Loc01Plan.EastX + 0.2f, 1.1f, -1.6f), 90f, 0.5f);
             P.Solid(box, 0f, 0.25f, 0f, 0.1f, 0.5f, 0.35f);
-            var conduit = Loc01Util.Group("Eletroduto", yard);
-            Loc01Util.Box("Subida", conduit, new Vector3(2.22f, 1.91f, -2.5f), new Vector3(0.03f, 0.58f, 0.03f), y.Gray, false, false);
-            Loc01Util.Box("Lateral", conduit, new Vector3(2.22f, 2.2f, -2.89f), new Vector3(0.03f, 0.03f, 0.78f), y.Gray, false, false);
+            var conduit = Loc01Util.Group("Eletroduto", attached);
+            Loc01Util.Box("Subida", conduit, new Vector3(Loc01Plan.EastX + 0.22f, 1.91f, -1.6f), new Vector3(0.03f, 0.58f, 0.03f), y.Gray, false, false);
+            Loc01Util.Box("Lateral", conduit, new Vector3(Loc01Plan.EastX + 0.22f, 2.2f, -1.99f), new Vector3(0.03f, 0.03f, 0.78f), y.Gray, false, false);
         }
 
         // ---------- Varal de luzinhas ----------
@@ -117,7 +120,7 @@ namespace Game.Editor
                     mr.shadowCastingMode = ShadowCastingMode.Off;
                     if (i % 4 != 2) continue;
                     light++;
-                    Loc01LightingBuilder.AddLight(g, "LuzFio" + light, LightType.Point, p + Vector3.down * 0.2f, Quaternion.identity, new Color(1f, 0.7f, 0.38f), 1.6f, 3.6f, 0f, false, 0);
+                    Loc01LightingBuilder.AddLight(g, "LuzFio" + light, LightType.Point, p + Vector3.down * 0.2f, Quaternion.identity, new Color(1f, 0.7f, 0.38f), 2f, 3.6f, 0f, false, 0);
                 }
             }
             var cloth = Loc01Util.Box("PanoDePrato", g, WirePoint(a1, b1, 0.5f, 0.3f) + Vector3.down * 0.4f, new Vector3(0.46f, 0.78f, 0.012f), y.Checker, false, false);

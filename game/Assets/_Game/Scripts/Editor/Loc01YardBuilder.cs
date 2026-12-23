@@ -15,6 +15,8 @@ namespace Game.Editor
         public const string YardWallEastNorthName = "MuroLesteNorte";
         public const string YardWallEastSouthName = "MuroLesteSul";
         public const string GateName = "Portao";
+        public const string YardWallHouseNorthName = "MuroCasaNorte";
+        public const string YardWallHouseSouthName = "MuroCasaSul";
         public const string FloorName = "PisoCimento";
         public const float WallThickness = 0.3f;
         public const float GateX = 16f;
@@ -30,9 +32,11 @@ namespace Game.Editor
             BuildGate(yard, y);
             BuildFloor(yard, y);
             BuildStains(yard, y);
+            BuildContactShadows(yard, y);
             Loc01BarbecueBuilder.Build(yard, house, y);
             Loc01YardTableBuilder.Build(yard, house, y);
             Loc01YardScenery.Build(yard, house, y);
+            Loc01Finish.ApplyYard(yard);
             Loc01GardenBuilder.Build(root, house, y);
             Loc01FrontYardBuilder.Build(root, house, y);
             Loc01NeighborhoodBuilder.Build(root, house, y);
@@ -47,6 +51,10 @@ namespace Game.Editor
             Wall(yard, YardWallSouthName, 9.08f, -5f, 180f, 14.15f, 0.6f, null, y);
             Wall(yard, YardWallEastNorthName, GateX, 3.275f, 90f, 3.75f, Loc01Util.YardMuroHeight, new[] { 0f }, y);
             var eastSouth = Wall(yard, YardWallEastSouthName, GateX, -3.275f, 90f, 3.75f, Loc01Util.YardMuroHeight, new[] { 0f }, y);
+            // A casa é mais curta que o quintal: fecha com muro os trechos entre os cantos dela e os muros norte e sul
+            const float corner = Loc01Plan.BackZ + Loc01Plan.HalfWall, edge = 5f - WallThickness / 2f;
+            Wall(yard, YardWallHouseNorthName, Loc01Plan.EastX, (corner + edge) / 2f, 90f, edge - corner, Loc01Util.YardMuroHeight, null, y);
+            Wall(yard, YardWallHouseSouthName, Loc01Plan.EastX, -(corner + edge) / 2f, 90f, edge - corner, 0.6f, null, y);
             // Remendos de tijolo aparente onde o reboco caiu (face voltada para o quintal)
             BrickPatch(north, "RemendoTijolo", new Vector3(5.0f - 9.08f, 0.8f, -WallThickness / 2f), -2f, 0.8f, 0.5f, y);
             BrickPatch(eastSouth, "RemendoTijolo", new Vector3(-1.075f, 0.85f, -WallThickness / 2f), 3f, 0.7f, 0.55f, y);
@@ -173,23 +181,39 @@ namespace Game.Editor
         {
             var g = Loc01Util.Group("Manchas", yard);
             // x, gz (Godot), largura, comprimento, giro, cor
-            Stain(g, y, "ManchaCinzas", 13f, -3.45f, 1.9f, 1.3f, 40f, new Color(0.55f, 0.52f, 0.5f, 0.85f));
-            Stain(g, y, "ManchaGordura", 9.4f, -1.1f, 1.1f, 0.9f, 50f, new Color(0.12f, 0.09f, 0.06f, 0.8f));
-            Stain(g, y, "ManchaUmida", 8.4f, -4.2f, 1.3f, 1.0f, 60f, new Color(0.1f, 0.1f, 0.1f, 0.7f));
-            Stain(g, y, "ManchaFerrugem", 4.6f, 0.6f, 1.0f, 1.4f, 50f, new Color(0.4f, 0.2f, 0.1f, 0.8f));
+            Stain(g, y.Stain("ManchaCinzas", new Color(0.55f, 0.52f, 0.5f, 0.85f)), "ManchaCinzas", 13f, -3.45f, 1.9f, 1.3f, 40f);
+            Stain(g, y.Stain("ManchaGordura", new Color(0.12f, 0.09f, 0.06f, 0.8f)), "ManchaGordura", 9.4f, -1.1f, 1.1f, 0.9f, 50f);
+            Stain(g, y.Stain("ManchaUmida", new Color(0.1f, 0.1f, 0.1f, 0.7f)), "ManchaUmida", 8.4f, -4.2f, 1.3f, 1.0f, 60f);
+            Stain(g, y.Stain("ManchaFerrugem", new Color(0.4f, 0.2f, 0.1f, 0.8f)), "ManchaFerrugem", 4.6f, 0.6f, 1.0f, 1.4f, 50f);
         }
 
-        static void Stain(Transform parent, Loc01YardMaterials y, string name, float x, float gz, float sx, float sz, float yaw, Color color)
+        /// <summary>Sombra macia sob a mesa e a churrasqueira e terra escura onde o cimento encontra a grama.</summary>
+        static void BuildContactShadows(Transform yard, Loc01YardMaterials y)
+        {
+            var g = Loc01Util.Group("SombrasDeContato", yard);
+            var shade = y.Stain("SombraDeContato", new Color(0.06f, 0.035f, 0.02f, 0.6f));
+            Stain(g, shade, "SombraMesa", 7.5f, 0.5f, 3.9f, 2.1f, 0f);
+            Stain(g, shade, "SombraChurrasqueira", 13f, -4.15f, 2.9f, 1.5f, 0f);
+            Stain(g, shade, "SombraBancada", 14.95f, -4.2f, 2.4f, 1.2f, 0f);
+            var soil = y.Stain("TerraDaBorda", new Color(0.2f, 0.17f, 0.07f, 0.55f));
+            for (int i = 0; i < 11; i++)
+            {
+                float x = 4.6f + i * 0.75f;
+                Stain(g, soil, "BordaCimento", x, -ConcreteSouthEdgeZ(x), 1.25f, 0.55f, 17f * (i % 3 - 1), 0.0005f * (i % 2));
+            }
+        }
+
+        static void Stain(Transform parent, Material mat, string name, float x, float gz, float sx, float sz, float yaw, float lift = 0f)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             q.name = name;
             Object.DestroyImmediate(q.GetComponent<Collider>());
             q.transform.SetParent(parent, false);
-            q.transform.localPosition = new Vector3(x, 0.026f, -gz);
+            q.transform.localPosition = new Vector3(x, 0.026f + lift, -gz);
             q.transform.localRotation = Quaternion.Euler(90f, yaw, 0f);
             q.transform.localScale = new Vector3(sx, sz, 1f);
             var mr = q.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = y.Stain(name, color);
+            mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
         }

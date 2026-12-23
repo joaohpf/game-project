@@ -14,7 +14,6 @@ namespace Game.Props
 
         public bool IsOpen => _wantOpen;
         public bool IsMoving => !Mathf.Approximately(_progress, _wantOpen ? 1f : 0f);
-        public float Progress => _progress;
         public float OpenAngle => openAngle;
 
         public void SetOpen(bool open) => _wantOpen = open;
