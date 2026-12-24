@@ -43,9 +43,9 @@ namespace Game.Tests.EditMode
         {
             "Geladeira", "BalcaoEsquerdo", "Pia", "Fogao", "BalcaoDireito", "Lixeira", "MesaCozinha", "Cadeira1", "Cadeira2", "Cadeira3", "Cadeira4",
             "Cadeira5", "Cadeira6", "MovelTV", "Sofa", "MesaDeCentro", "Estante", "MesaLateral", "Cabideiro", "PlantaCozinha", "PlantaSala", "PlantaTV",
-            "CamaCasal", "GuardaRoupa", "CriadoMudo", "Comoda", "CadeiraRoupa", "CestoDeRoupa", "PlantaQuarto",
+            "CamaCasal", "GuardaRoupa", "CriadoMudo", "Comoda", "PlantaQuarto",
             "VasoSanitario", "PiaBanheiro", "Banheira", "ArmarioBanheiro",
-            "Escrivaninha", "CadeiraEscritorio", "QuadroDeCortica", "EstanteEscritorio", "PlantaEscritorio", "CaixaArquivo", "AparadorCorredor", "PlantaCorredor", "CestaSapatos"
+            "Escrivaninha", "CadeiraEscritorio", "QuadroDeCortica", "EstanteEscritorio", "PlantaEscritorio", "CaixaArquivo", "AparadorCorredor", "PlantaCorredor"
         };
 
         static List<Transform> Pieces()

@@ -165,7 +165,7 @@ namespace Game.Tests.EditMode
             var col = div.Find("Colisor").GetComponent<BoxCollider>();
             Assert.AreEqual(Loc01UpperBuilder.WallH, col.size.y, 0.01f);
             var body = div.Find("Corte").GetComponent<Renderer>();
-            Assert.AreEqual(Loc01Util.CutHeight, body.bounds.size.y, 0.05f);
+            Assert.AreEqual(Loc01Util.LowCutHeight, body.bounds.size.y, 0.05f, "Entre a câmera e o quarto do casal: mais baixa");
         }
 
         // ---------- Toggle por andar ----------

@@ -26,6 +26,7 @@ namespace Game.Editor
             BuildPlants(yard, y);
             BuildWallObjects(yard, house, y);
             BuildStringLights(yard, y);
+            Loc01YardLifeBuilder.Build(yard, y);
             BuildTree(yard, y);
             BuildYardLights(yard);
         }
@@ -123,12 +124,11 @@ namespace Game.Editor
                     Loc01LightingBuilder.AddLight(g, "LuzFio" + light, LightType.Point, p + Vector3.down * 0.2f, Quaternion.identity, new Color(1f, 0.7f, 0.38f), 2f, 3.6f, 0f, false, 0);
                 }
             }
-            var cloth = Loc01Util.Box("PanoDePrato", g, WirePoint(a1, b1, 0.5f, 0.3f) + Vector3.down * 0.4f, new Vector3(0.46f, 0.78f, 0.012f), y.Checker, false, false);
-            cloth.transform.localRotation = Quaternion.Euler(0f, 4f, 0f);
+            Loc01YardLifeBuilder.DishCloth(g, WirePoint(a1, b1, 0.5f, 0.3f), y);
         }
 
         /// <summary>Ponto da curva do fio: reta entre os extremos com flecha parabólica para baixo (t de 0 a 1).</summary>
-        static Vector3 WirePoint(Vector3 a, Vector3 b, float sag, float t)
+        public static Vector3 WirePoint(Vector3 a, Vector3 b, float sag, float t)
         {
             return Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4f * t * (1f - t));
         }

@@ -36,6 +36,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void brasa_nao_apaga_com_daniel_em_cima()
+        {
+            var toggle = Toggle();
+            var ember = Find(Loc01BarbecueBuilder.EmberLightName).GetComponent<Light>();
+            var kitchen = Find(Loc01HouseBuilder.RootName).GetComponentsInChildren<Light>(true)
+                .Where(l => l.shadows != LightShadows.None && l.type == LightType.Point && l.transform.position.y < Loc01Util.UpperFloorY
+                            && l.transform.position.x < Loc01Plan.EastX && l.transform.position.z > Loc01Plan.FrontZ).ToArray();
+            Assert.AreNotEqual(LightShadows.None, ember.shadows, "A brasa tem sombra: é isso que a punha na lista do térreo");
+            Assert.IsNotEmpty(kitchen);
+            try
+            {
+                toggle.SetLevel(HouseLevel.Upper);
+                Assert.IsTrue(ember.enabled, "A brasa do quintal apagou");
+                Assert.IsTrue(kitchen.All(l => !l.enabled), "As luzes com sombra de dentro do térreo continuam apagando");
+            }
+            finally { toggle.SetLevel(HouseLevel.Outside); }
+        }
+
+        [Test]
         public void FacadeToggle_FloorThresholdHasHysteresis()
         {
             var toggle = Toggle();

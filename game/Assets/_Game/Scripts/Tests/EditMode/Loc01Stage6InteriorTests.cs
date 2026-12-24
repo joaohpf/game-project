@@ -29,9 +29,11 @@ namespace Game.Tests.EditMode
         public void EveryUpperRoom_HasItsFurnitureWithColliders()
         {
             // Quarto do casal
-            foreach (var n in new[] { "CadeiraRoupa", "CestoDeRoupa", Loc01BedroomBuilder.BedName, Loc01BedroomBuilder.WardrobeName, "Comoda" })
+            foreach (var n in new[] { Loc01BedroomBuilder.BedName, Loc01BedroomBuilder.WardrobeName, "Comoda" })
                 Assert.IsNotNull(Find(n).GetComponentInChildren<BoxCollider>() ?? Find(n).GetComponent<BoxCollider>(), n + " sem colisor");
-            foreach (var n in new[] { "AbajurDireita", "QuadroCasamento", "RetratoCasamento", "LuzAbajurDireita", "CamisaNoEncosto" }) Assert.IsNotNull(Find(n), n);
+            foreach (var n in new[] { "AbajurDireita", "QuadroCasamento", "CaixaJoias", "Perfume1", "PlantaQuarto", "LuzAbajurDireita" }) Assert.IsNotNull(Find(n), n);
+            foreach (var n in new[] { "CadeiraRoupa", "CestoDeRoupa", "RetratoCasamento", "Perfume2", "CestaSapatos", "RelogioAparador", "RetratoAparador2", "Prancheta", "LivrosEscrivaninha" })
+                Assert.IsNull(GameObject.Find(n), n + " devia ter saído");
             Assert.AreEqual(2, Object.FindObjectsByType<Transform>().Count(t => t.name == Loc01BedroomBuilder.NightstandName), "Criados-mudos dos dois lados");
             // Banheiro
             foreach (var n in new[] { "ArmarioBanheiro", "Toalheiro", "ToalhaBanho", "CortinaBox", "VaraBox", "TapeteBanheiro", "EspelhoBanheiro" }) Assert.IsNotNull(Find(n), n);

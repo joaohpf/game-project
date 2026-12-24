@@ -1,0 +1,17 @@
+// Conversa opcional com a Bela, a cachorra do casal (TalkInteraction): uma fala por conversa, em ordem, depois recomeça.
+// Falas escritas e aprovadas pelo Pedro. Sem flag: não muda nada na história.
+
+title: Cap00_Bela_1
+---
+DANIEL: Oi, Belinha. Cê já comeu, que eu vi.
+===
+
+title: Cap00_Bela_2
+---
+DANIEL: Você já comeu muito, não vai comer mais não.
+===
+
+title: Cap00_Bela_3
+---
+DANIEL: Quem é a gordinha mais linda dessa casa?
+===

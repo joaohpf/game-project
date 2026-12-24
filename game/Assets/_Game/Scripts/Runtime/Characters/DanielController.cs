@@ -33,6 +33,27 @@ namespace Game.Characters
         /// <summary>Trava o andar (falas e cenas do prólogo). A gravidade continua valendo.</summary>
         public bool InputLocked { get; set; }
 
+        Vector3? _goal; // passos dados pela cena (ver StepTo)
+
+        public bool IsStepping => _goal != null;
+
+        /// <summary>Passos curtos encenados até o ponto, no plano do chão e sem colisão, com a animação de andar.</summary>
+        public void StepTo(Vector3 point) => _goal = point;
+
+        void Step(float dt)
+        {
+            var from = transform.position;
+            var to = new Vector3(_goal.Value.x, from.y, _goal.Value.z);
+            var next = Vector3.MoveTowards(from, to, WalkSpeed * dt);
+            _controller.enabled = false;
+            transform.position = next;
+            _controller.enabled = true;
+            _horizontalVelocity = Vector3.zero;
+            bool arrived = (next - to).sqrMagnitude < 1e-4f;
+            Animate(arrived ? 0f : WalkSpeed, !arrived, arrived ? _pose : SpriteWalker.PoseToward(from, to), dt);
+            if (arrived) _goal = null;
+        }
+
         /// <summary>Vira o sprite parado para a pose pedida (0 a 7), sem andar.</summary>
         public void FacePose(int pose) => Animate(0f, false, pose, 0f);
 
@@ -72,6 +93,7 @@ namespace Game.Characters
 
         void Update()
         {
+            if (_goal != null) { Step(Time.deltaTime); return; }
             Vector2 input = moveAction != null && !InputLocked ? moveAction.action.ReadValue<Vector2>() : Vector2.zero;
             input = Vector2.ClampMagnitude(input, 1f);
             bool running = sprintAction != null && sprintAction.action.IsPressed() && !InputLocked;

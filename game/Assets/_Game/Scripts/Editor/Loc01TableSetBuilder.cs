@@ -13,61 +13,67 @@ namespace Game.Editor
         public const float TopY = 0.787f;   // topo da toalha: tudo na mesa apoia aqui
         const float HalfX = 1.52f, HalfZ = 0.57f, HemY = 0.62f;
 
-        /// <summary>Toalha numa malha só: o tampo e uma barra que cai 17 cm em volta, ondulada. UV em metros, contínuo na dobra.</summary>
-        public static void Cloth(Transform table, Material mat)
+        /// <summary>Toalha: tampo com vincos rasos e barra caindo em volta, com pregas e as pontas mais compridas. UV em metros, contínuo na dobra.</summary>
+        public static void Cloth(Transform table, Material mat) => Loc01Loft.Place(ClothName, table, Vector3.zero, mat, "Toalha2", ClothMesh);
+
+        static Mesh ClothMesh()
         {
-            var verts = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var tris = new List<int>();
+            var mesh = new Loc01Loft.Builder();
+            const int nx = 40, nz = 16;
+            var top = new Vector3[nx + 1, nz + 1];
+            for (int j = 0; j <= nz; j++)
+                for (int i = 0; i <= nx; i++)
+                {
+                    float x = Mathf.Lerp(-HalfX, HalfX, i / (float)nx), z = Mathf.Lerp(-HalfZ, HalfZ, j / (float)nz);
+                    float inside = Mathf.Clamp01(Mathf.Min(HalfX - Mathf.Abs(x), HalfZ - Mathf.Abs(z)) / 0.1f);
+                    // vincos só para baixo: tudo o que está na mesa continua apoiado em TopY
+                    float crease = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(9f * x + 4f * z + 2f * Mathf.Sin(5f * z)), 6f)
+                                 + Mathf.Pow(Mathf.Max(0f, Mathf.Cos(x * 4.1f)), 30f) * 0.7f; // vinco de toalha guardada dobrada
+                    top[i, j] = new Vector3(x, TopY - 0.0035f * Mathf.Min(1f, crease) * inside, z);
+                }
+            mesh.Grid(top, map: (i, j) => new Vector2(top[i, j].x, top[i, j].z));
 
-            var corners = new[] { new Vector2(-HalfX, -HalfZ), new Vector2(-HalfX, HalfZ), new Vector2(HalfX, HalfZ), new Vector2(HalfX, -HalfZ) };
-            foreach (var c in corners) { verts.Add(new Vector3(c.x, TopY, c.y)); uv.Add(c); }
-            tris.AddRange(new[] { 0, 1, 2, 0, 2, 3 });
-
-            // contorno no sentido horário visto de cima; nos cantos a normal gira aos poucos
-            var ring = new List<(Vector2 p, Vector2 n, float s)>();
+            // contorno horário visto de cima; a última coluna repete a primeira
+            var corners = new[] { new Vector2(-HalfX, HalfZ), new Vector2(HalfX, HalfZ), new Vector2(HalfX, -HalfZ), new Vector2(-HalfX, -HalfZ) };
+            var ring = new System.Collections.Generic.List<(Vector2 p, Vector2 n, float s, float corner)>();
             float length = 0f;
             for (int side = 0; side < 4; side++)
             {
                 Vector2 a = corners[side], b = corners[(side + 1) % 4], along = (b - a).normalized, normal = new Vector2(-along.y, along.x);
-                var previous = new Vector2(-normal.y, normal.x) * -1f;
-                if (Vector2.Dot(previous, along) > 0f) previous = -previous;
-                for (int k = 0; k < 4; k++) ring.Add((a, ((Vector2)Vector3.Slerp(previous, normal, k / 4f)).normalized, length));
-                int steps = Mathf.CeilToInt(Vector2.Distance(a, b) / 0.055f);
-                for (int i = 0; i < steps; i++) ring.Add((Vector2.Lerp(a, b, (float)i / steps), normal, length + Vector2.Distance(a, b) * i / steps));
-                length += Vector2.Distance(a, b);
+                var previous = new Vector2(-along.x, -along.y);
+                for (int k = 0; k < 4; k++) ring.Add((a, ((Vector2)Vector3.Slerp(previous, normal, k / 4f)).normalized, length, 1f));
+                float run = Vector2.Distance(a, b);
+                int steps = Mathf.CeilToInt(run / 0.06f);
+                for (int i = 0; i < steps; i++)
+                {
+                    float d = run * i / steps;
+                    ring.Add((Vector2.Lerp(a, b, d / run), normal, length + d, Mathf.Clamp01(1f - Mathf.Min(d, run - d) / 0.2f)));
+                }
+                length += run;
             }
             ring.Add(ring[0]);
 
-            int start = verts.Count;
-            foreach (var (p, n, s) in ring)
+            const int rows = 5;
+            var skirt = new Vector3[ring.Count, rows + 1];
+            var drop = new float[ring.Count, rows + 1];
+            for (int i = 0; i < ring.Count; i++)
             {
-                float wave = Mathf.Sin(s * Mathf.PI * 2f / 0.33f);
-                var mid = p + n * 0.014f;
-                var hem = p + n * (0.035f + 0.018f * wave);
-                foreach (var (q, height, drop) in new[] { (p, TopY, 0f), (mid, TopY - 0.03f, 0.035f), (hem, HemY + 0.008f * wave, 0.17f) })
+                var (p, n, s, corner) = ring[i];
+                float fold = Mathf.Sin(s * Mathf.PI * 2f / 0.29f + 1.6f * Mathf.Sin(s * 4.3f));
+                for (int j = 0; j <= rows; j++)
                 {
-                    verts.Add(new Vector3(q.x, height, q.y));
-                    uv.Add(p + n * drop);
+                    float t = j / (float)rows;
+                    drop[i, j] = t * (TopY - HemY + 0.07f * corner * corner + 0.01f * fold);
+                    float outward = 0.014f * Mathf.Min(1f, t * 4f) + t * (0.024f + 0.024f * fold + 0.015f * corner);
+                    var q = p + n * outward;
+                    skirt[i, j] = new Vector3(q.x, TopY - drop[i, j], q.y);
                 }
             }
-            for (int i = 0; i + 1 < ring.Count; i++)
-                for (int row = 0; row < 2; row++)
-                {
-                    int a = start + i * 3 + row, b = a + 3;
-                    tris.AddRange(new[] { a, a + 1, b + 1, a, b + 1, b });
-                }
-
-            var mesh = new Mesh { name = "ToalhaComCaimento" };
-            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals(); mesh.RecalculateTangents();
-            var go = new GameObject(ClothName);
-            go.transform.SetParent(table, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            mesh.Grid(skirt, map: (i, j) => ring[i].p + ring[i].n * drop[i, j]);
+            return mesh.ToMesh();
         }
 
-        /// <summary>Cinco lugares, na frente das cadeiras (a sexta está afastada).</summary>
+        /// <summary>Cinco lugares usados, na frente das cadeiras (a sexta está afastada): guardanapo de pano, prato com restos e copo.</summary>
         public static void Places(Transform table, Loc01Materials house, Loc01YardMaterials y)
         {
             var places = new[] { (-1.12f, -0.38f), (0f, -0.38f), (1f, -0.38f), (-0.92f, 0.38f), (1f, 0.38f) };
@@ -76,12 +82,7 @@ namespace Game.Editor
                 var (x, gz) = places[i];
                 var g = Loc01Util.Group(PlaceName + (i + 1), table);
                 g.localPosition = P.G(x, TopY, gz);
-                P.Cyl(g, "Prato", 0f, 0.007f, 0f, 0.12f, 0.014f, house.Porcelain);
-                P.Cyl(g, "Fundo", 0f, 0.0145f, 0f, 0.085f, 0.002f, house.White);
-                P.GBox(g, "Guardanapo", -0.17f, 0.003f, 0f, 0.085f, 0.006f, 0.15f, y.CapRed);
-                P.GBox(g, "Garfo", -0.17f, 0.008f, 0f, 0.016f, 0.004f, 0.17f, y.Skewer);
-                P.GBox(g, "FacaDeMesa", 0.155f, 0.002f, 0f, 0.02f, 0.004f, 0.19f, y.Skewer);
-                P.Cyl(g, "Copo", 0.19f, 0.05f, gz < 0f ? 0.16f : -0.16f, 0.032f, 0.1f, y.Glass);
+                Loc01TableFood.Place(g, i, gz, house, y);
             }
         }
 
@@ -110,9 +111,12 @@ namespace Game.Editor
                 var can = P.Cyl(g, "Lata", x, 0.26f, -z, 0.033f, 0.12f, mat);
                 can.transform.localRotation = Quaternion.Euler(14f, 0f, x * 90f);
             }
+            // duas garrafas enfiadas no gelo
+            foreach (var (x, z) in new[] { (-0.07f, 0.08f), (0.11f, 0.05f) })
+                Loc01YardTableBuilder.Bottle(g, "Garrafa", new Vector3(x, 0.19f, z), 0.031f, 0.25f, y.Beer, y.CapRed);
             var hinge = Loc01Util.Group("Tampa", g);
             hinge.localPosition = new Vector3(0f, 0.315f, 0.2f);
-            hinge.localRotation = Quaternion.Euler(102f, 0f, 0f); // aberta, caída um pouco para trás
+            hinge.localRotation = Quaternion.Euler(72f, 0f, 0f); // entreaberta
             Loc01Util.Box("Capa", hinge, new Vector3(0f, 0.03f, -0.21f), new Vector3(0.6f, 0.06f, 0.42f), y.CoolerLid);
             Loc01Util.Box("Alca", hinge, new Vector3(0f, 0.07f, -0.34f), new Vector3(0.22f, 0.025f, 0.05f), y.CoolerLid, false, false);
         }

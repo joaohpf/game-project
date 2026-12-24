@@ -16,6 +16,9 @@ namespace Game.Tests.EditMode
         {
             public bool Interact;
             public bool InteractPressed => Interact;
+            public bool InteractHeld => false;
+            public bool AdvanceKeyPressed => false;
+            public Vector2 Move => default;
             public bool ExaminePressed => false;
             public bool AdvancePressed => false;
             public int ChoicePressed => 0;

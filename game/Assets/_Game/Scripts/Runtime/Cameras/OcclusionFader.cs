@@ -20,6 +20,8 @@ namespace Game.Cameras
 
         [SerializeField] Transform target;
         [SerializeField] Transform[] candidateRoots;
+        [SerializeField] Transform[] vanishRoots;  // portas do 2º andar: somem de vez (fantasmas sobrepostos deixavam um vulto)
+        const float VanishMargin = 0.05f;          // a porta colada no Daniel também conta
         [SerializeField] Renderer[] extraTargets; // alvos de interação (geladeira): nunca viram fantasma e não ficam tapados
         [SerializeField] float fadeSpeed = 6f;
         [SerializeField] float marginNearTarget = 0.35f; // não conta o que está colado no Daniel (o chão e o móvel em que ele encosta)
@@ -36,6 +38,7 @@ namespace Game.Cameras
             public Material[] Originals;
             public Material[][] Ghosts; // por degrau de alfa, do quase opaco ao fantasma
             public float Alpha = 1f;
+            public bool Vanishes;
             public int Piece; // móvel a que pertence (filho direto do grupo candidato)
         }
 
@@ -77,12 +80,20 @@ namespace Game.Cameras
                         _pieceMask.Add(0);
                         pieces[top] = piece;
                     }
-                    var e = new Entry { Renderer = r, Originals = r.sharedMaterials, Piece = piece };
+                    var e = new Entry { Renderer = r, Originals = r.sharedMaterials, Piece = piece, Vanishes = Under(r.transform, vanishRoots) };
                     e.Ghosts = GhostsFor(e.Originals);
                     _entries.Add(e);
                     _byRenderer[r] = e;
                 }
             }
+        }
+
+        static bool Under(Transform t, Transform[] roots)
+        {
+            if (roots != null)
+                foreach (var root in roots)
+                    if (root != null && t.IsChildOf(root)) return true;
+            return false;
         }
 
         Material[][] GhostsFor(Material[] originals)
@@ -150,7 +161,7 @@ namespace Game.Cameras
                 var bounds = e.Renderer.bounds;
                 if (!region.Intersects(bounds) || bounds.Contains(danielPos + Vector3.up * 0.05f)) continue;
                 RayTestsLastTick++;
-                _pieceMask[e.Piece] |= CoveredPoints(camPos, bounds, count, marginNearTarget);
+                _pieceMask[e.Piece] |= CoveredPoints(camPos, bounds, count, e.Vanishes ? VanishMargin : marginNearTarget);
             }
 
             _blocking.Clear();
@@ -160,7 +171,7 @@ namespace Game.Cameras
                 if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
                 int mask = _pieceMask[e.Piece];
                 bool block = CanFade(r) && (Count(mask & ((1 << BodyPoints) - 1)) >= MinCovered || Count(mask >> BodyPoints) >= MinCovered);
-                float goal = block ? GhostAlpha : 1f;
+                float goal = !block ? 1f : e.Vanishes ? 0f : GhostAlpha;
                 if (block) _blocking.Add(r);
                 if (Mathf.Approximately(e.Alpha, goal)) continue;
                 e.Alpha = Mathf.MoveTowards(e.Alpha, goal, fadeSpeed * dt);
@@ -226,6 +237,7 @@ namespace Game.Cameras
             if (e.Alpha >= 0.99f) e.Alpha = 1f;
             int step = Mathf.Clamp(Mathf.RoundToInt((1f - e.Alpha) / (1f - GhostAlpha) * FadeSteps), 0, FadeSteps);
             e.Renderer.sharedMaterials = step == 0 ? e.Originals : e.Ghosts[step - 1];
+            if (e.Vanishes) e.Renderer.forceRenderingOff = e.Alpha <= 0.01f;
         }
 
         static Material MakeGhost(Material original, float alpha)
@@ -261,7 +273,7 @@ namespace Game.Cameras
         void OnDisable()
         {
             foreach (var e in _entries)
-                if (e.Renderer != null && e.Alpha < 1f) { e.Alpha = 1f; e.Renderer.sharedMaterials = e.Originals; }
+                if (e.Renderer != null && e.Alpha < 1f) { e.Alpha = 1f; Apply(e); } // materiais e porta sumida
         }
     }
 }

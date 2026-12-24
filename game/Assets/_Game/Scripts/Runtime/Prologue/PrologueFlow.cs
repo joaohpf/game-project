@@ -197,6 +197,13 @@ namespace Game.Prologue
             _startNode(PrologueNodes.Kitchen);
         }
 
+        /// <summary>Começo direto numa cena adiante (menu de teste): as cenas 1 e 2 dadas como feitas.</summary>
+        public void SkipToDone()
+        {
+            HasBeer = true;
+            Go(PrologueStep.Done);
+        }
+
         public void NotifyMoved()
         {
             if (Step == PrologueStep.WalkHint) Go(PrologueStep.FridgeHint);

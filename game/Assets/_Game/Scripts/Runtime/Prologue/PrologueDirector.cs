@@ -47,6 +47,7 @@ namespace Game.Prologue
         [SerializeField] Transform phone;
         [SerializeField] Transform photoPrototype;
         [SerializeField] bool autoStart = true;
+        [SerializeField] ChapterDirector chapter; // cenas 3 em diante
 
         PrologueFlow _flow;
         StoryState _state;
@@ -92,7 +93,15 @@ namespace Game.Prologue
             foreach (var g in glows) g.SetOn(false);
             hud.SetHint(""); hud.SetPrompt(""); hud.SetObjective("");
             yield return null; // um quadro: deixa o Yarn e a câmera se acomodarem
-            if (autoStart) _flow.Begin();
+            int startScene = chapter != null ? ChapterDirector.TakeStartScene() : 0;
+            if (startScene > 0) chapter.StartAt(startScene);
+            else if (autoStart) _flow.Begin();
+        }
+
+        public void SkipToDone()
+        {
+            if (beerInFridge != null) beerInFridge.SetActive(false);
+            _flow.SkipToDone();
         }
 
         void OnDestroy()
@@ -215,17 +224,23 @@ namespace Game.Prologue
             examine.Input = Input;
             bool talking = runner.IsDialogueRunning;
             if (_follow == null && Camera.main != null) _follow = Camera.main.GetComponent<Game.Cameras.FollowCamera>();
-            if (_follow != null) _follow.SetConversation(talking && !examine.IsOpen ? bruna.transform : null);
+            var partner = TalkInteraction.Partner; // conversa opcional (Bela); senão é a Bruna
+            if (_follow != null) _follow.SetConversation(talking && !examine.IsOpen ? (partner != null ? partner : bruna.transform) : null);
             hud.SetHint(talking ? "" : _flow.HintText);
             var near = _near = PrologueTargetPoint.Nearest(targets, daniel.transform.position);
             string prompt = talking ? "" : _flow.PromptFor(near);
             string notesPrompt = talking ? "" : _flow.NotesPromptFor(near);
+            if (chapter != null && !talking && chapter.Prompt != "") prompt = chapter.Prompt;
+            if (chapter != null && !talking && chapter.Hint != "") hud.SetHint(chapter.Hint);
             if (notesPrompt != "") prompt = prompt == "" ? notesPrompt : prompt + "   " + notesPrompt;
             RefreshGlows();
-            // Portas só mandam no prompt e no E quando o prólogo não tem nada a dizer (ver DoorInteraction)
-            DoorInteraction.Suppressed = talking || examine.IsOpen || !string.IsNullOrEmpty(prompt);
-            hud.SetPrompt(string.IsNullOrEmpty(prompt) ? DoorInteraction.CurrentPrompt : prompt);
-            if (talking || Time.unscaledTime < _ignoreInputUntil) return;
+            // Portas só mandam no prompt e no E quando o prólogo não tem nada a dizer (ver DoorInteraction); conversa, depois das portas
+            bool busy = talking || examine.IsOpen || (chapter != null && chapter.Blocks);
+            DoorInteraction.Suppressed = busy || !string.IsNullOrEmpty(prompt);
+            if (string.IsNullOrEmpty(prompt)) prompt = DoorInteraction.CurrentPrompt;
+            TalkInteraction.Suppressed = busy || !string.IsNullOrEmpty(prompt);
+            hud.SetPrompt(string.IsNullOrEmpty(prompt) ? TalkInteraction.CurrentPrompt : prompt);
+            if (talking || Time.unscaledTime < _ignoreInputUntil || (chapter != null && chapter.Blocks)) return;
 
             var input = Input;
             if (input.InteractPressed || ((_flow.Step == PrologueStep.PhotoReview || _flow.NotesOpen) && EscapePressed())) _flow.Interact(near);

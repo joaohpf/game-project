@@ -23,7 +23,7 @@ namespace Game.Cameras
 
         public const float TalkZoom = 0.86f;     // fração da distância na conversa
         public const float TalkRange = 4f;       // só enquadra quem está perto
-        const float IndoorTime = 0.6f, TalkTime = 0.9f;
+        const float IndoorTime = 0.6f, TalkTime = 0.9f, ShotTime = 0.25f;
 
         Transform _partner, _lastPartner;
         float _indoor, _indoorVelocity, _talk, _talkVelocity, _outdoorPitch;
@@ -31,6 +31,22 @@ namespace Game.Cameras
 
         /// <summary>Começa (ou termina, com null) o enquadramento de uma conversa.</summary>
         public void SetConversation(Transform partner) => _partner = partner;
+
+        bool _hasShot;
+        Vector3 _shotPosition;
+        Quaternion _shotRotation;
+        float _shot, _shotVelocity;
+
+        /// <summary>Plano fixo da cena (parede a pintar, beijo): a câmera desliza até ele e volta com ClearShot.</summary>
+        public void SetShot(Vector3 position, Quaternion rotation)
+        {
+            _shotPosition = position;
+            _shotRotation = rotation;
+            _hasShot = true;
+        }
+
+        public void ClearShot() => _hasShot = false;
+        public bool HasShot => _hasShot;
 
         /// <summary>Posição e rotação para um foco: 'indoor' e 'talk' de 0 a 1.</summary>
         public void PoseFor(Vector3 focus, float indoor, float talk, out Vector3 position, out Quaternion rotation)
@@ -94,6 +110,12 @@ namespace Game.Cameras
             var focus = _focus;
             if (_lastPartner != null) focus += (_lastPartner.position - target.position) * (0.5f * _talk);
             PoseFor(focus, _indoor, _talk, out var pos, out var rotation);
+            _shot = Mathf.SmoothDamp(_shot, _hasShot ? 1f : 0f, ref _shotVelocity, ShotTime);
+            if (_shot > 0.001f)
+            {
+                pos = Vector3.Lerp(pos, _shotPosition, _shot);
+                rotation = Quaternion.Slerp(rotation, _shotRotation, _shot);
+            }
             transform.rotation = rotation;
             if (_kickTime > 0f)
             {

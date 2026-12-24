@@ -37,6 +37,7 @@ namespace Game.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             BuildInto(scene);
+            Loc01CribStageBuilder.SavePrefabs(scene);
             Loc01LightingBuilder.RaiseAdditionalShadowResolution();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -74,6 +75,8 @@ namespace Game.Editor
             Loc01PostFxBuilder.Build(root);
             BuildFacadeToggle(root, facade, structure, upper, stair, daniel.transform);
             Loc01PrologueBuilder.Build(root, moveis, cam, daniel, bruna); // prólogo jogável: começa sozinho ao dar Play
+            Loc01GuestsBuilder.Build(root, root.Find(Loc01PrologueBuilder.DialogueName).GetComponent<Yarn.Unity.DialogueRunner>());
+            Loc01ChapterBuilder.Build(root, moveis, cam, daniel, bruna); // cenas 3 a 5 (usa quem os builders acima puseram)
         }
 
         /// <summary>Móveis do térreo (cozinha e sala) e decoração, num grupo só.</summary>
@@ -121,6 +124,7 @@ namespace Game.Editor
             var fader = cam.gameObject.AddComponent<OcclusionFader>();
             var so = new SerializedObject(fader);
             so.FindProperty("target").objectReferenceValue = target;
+            SetArray(so.FindProperty("vanishRoots"), new Object[] { upper.Doors }); // porta na frente do Daniel some de vez
             var roots = new System.Collections.Generic.List<Transform> { moveis, facade.FrontFull.transform, facade.FrontCut.transform, structure.EastWallVisual.transform, structure.EastWallLow.transform, upper.Front.transform, upper.FrontCut.transform };
             roots.AddRange(upper.Rooms); // móveis do 2º andar: os cômodos são apertados
             roots.Add(upper.Doors);      // cada porta com o batente é uma peça; as divisórias (1 m) ficam opacas
@@ -164,7 +168,8 @@ namespace Game.Editor
             // desempenho: o que o 2º andar não mostra do térreo não é desenhado, e luz com sombra do outro andar (a laje a barra) é desligada
             SetArray(so.FindProperty("groundInterior"), new[] { parent.Find(FurnitureName).gameObject });
             var shadowed = System.Array.FindAll(parent.GetComponentsInChildren<Light>(true), l => l.type != LightType.Directional && l.shadows != LightShadows.None);
-            SetArray(so.FindProperty("groundLights"), System.Array.FindAll(shadowed, l => l.transform.position.y < Loc01Util.UpperFloorY));
+            // só as da casa: as do quintal (brasa) continuam acesas com o Daniel no 2º andar
+            SetArray(so.FindProperty("groundLights"), System.Array.FindAll(shadowed, l => l.transform.position.y < Loc01Util.UpperFloorY && InsideHouse(l.transform.position)));
             SetArray(so.FindProperty("upperLights"), System.Array.FindAll(shadowed, l => l.transform.position.y > Loc01Util.UpperFloorY));
             so.ApplyModifiedPropertiesWithoutUndo();
             var follow = new SerializedObject(parent.Find(CameraName).GetComponent<FollowCamera>());
@@ -177,6 +182,8 @@ namespace Game.Editor
             warmUp.ApplyModifiedPropertiesWithoutUndo();
             toggle.SetLevel(HouseLevel.Outside); // estado inicial gravado na cena: fora da casa
         }
+
+        static bool InsideHouse(Vector3 p) => p.x >= Loc01Plan.WestX && p.x <= Loc01Plan.EastX && p.z >= Loc01Plan.FrontZ && p.z <= Loc01Plan.BackZ;
 
         static GameObject FindDeep(Transform root, string name)
         {

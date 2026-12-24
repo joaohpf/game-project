@@ -66,6 +66,7 @@ namespace Game.Editor
             };
             m.Books = new Material[bookColors.Length];
             for (int i = 0; i < bookColors.Length; i++) m.Books[i] = Plain("M_Loc01_Livro" + (i + 1), bookColors[i], 0.3f);
+            foreach (var cloth in new[] { m.Sheet, m.Blanket, m.Curtain, m.CurtainLiving }) Cloth(cloth);
             m.TvScreen = Plain("M_Loc01_TvTela", new Color(0.02f, 0.03f, 0.05f), 0.9f);
             EnableEmission(m.TvScreen);
             m.TvScreen.SetColor("_EmissionColor", new Color(0.03f, 0.06f, 0.1f));
@@ -95,6 +96,17 @@ namespace Game.Editor
             mat.SetFloat("_Metallic", metallic);
             mat.SetTexture("_BumpMap", null);
             SetKeyword(mat, "_NORMALMAP", false);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>Acabamento de tecido: relevo de trama e brilho baixo.</summary>
+        public static Material Cloth(Material mat)
+        {
+            mat.SetTexture("_BumpMap", Loc01KitchenTextures.Weave());
+            mat.SetFloat("_BumpScale", 1f);
+            mat.SetFloat("_Smoothness", 0.06f);
+            SetKeyword(mat, "_NORMALMAP", true);
             EditorUtility.SetDirty(mat);
             return mat;
         }

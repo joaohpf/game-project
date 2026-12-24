@@ -81,12 +81,13 @@ namespace Game.Tests.EditMode
         {
             Physics.SyncTransforms();
             var door = new Vector3(Loc01Plan.EastX + 0.8f, 0f, 0f);
-            var table = new Vector3(5.2f, 0f, -0.5f);
+            var table = new Vector3(5.6f, 0f, 0.4f); // na ponta da mesa está o Léo
             var routes = new[]
             {
                 new[] { door, table },
-                new[] { door, new Vector3(4.6f, 0f, 1.6f), new Vector3(9f, 0f, 1.4f), new Vector3(11.6f, 0f, 1.4f), new Vector3(13f, 0f, 3.2f) },  // churrasqueira
-                new[] { door, new Vector3(4.6f, 0f, 1.6f), new Vector3(10.2f, 0f, 1.4f), new Vector3(11f, 0f, 0.3f), new Vector3(15.2f, 0f, 0f) },   // portão
+                // a Paty fica entre a mesa e a Bruna (vãos menores que o Daniel dos dois lados dela): passa-se ao norte da Bruna
+                new[] { door, new Vector3(4.6f, 0f, 1.6f), new Vector3(8.6f, 0f, 1.8f), new Vector3(9.6f, 0f, 3f), new Vector3(10.5f, 0f, 2.95f), new Vector3(11.6f, 0f, 1.4f), new Vector3(13f, 0f, 3.2f) },  // churrasqueira
+                new[] { door, new Vector3(4.6f, 0f, 1.6f), new Vector3(8.6f, 0f, 1.8f), new Vector3(9.6f, 0f, 3f), new Vector3(10.5f, 0f, 2.95f), new Vector3(11.6f, 0f, 1.4f), new Vector3(11f, 0f, 0.3f), new Vector3(15.2f, 0f, 0f) },   // portão
             };
             foreach (var route in routes)
                 for (int i = 0; i + 1 < route.Length; i++)

@@ -17,13 +17,17 @@ namespace Game.Dialogue
     {
         public const float IgnoreAdvanceSeconds = 0.15f; // evita que o mesmo toque do E que abriu a cena já avance a 1ª fala
         public const string RubricTag = "rubrica:";
+        public const string ChainTag = "emenda";   // fala que passa sozinha para a próxima
+        public const float ChainSeconds = 0.6f;    // quanto ela fica à vista depois de digitada
 
         [SerializeField] DialogueRunner? runner;
         [SerializeField] DialogueBoxView? box;
         [SerializeField] ChoiceView? choices;
 
         public IPrologueInput? Input { get; set; }
-        bool _lineActive, _optionsActive;
+        public bool KeysOnly { get; set; } // o mouse está ocupado com outra coisa (pintar)
+        bool _lineActive, _optionsActive, _chain;
+        float _typedAt;
         float _lineShownAt;
 
         public static LineInfo BuildInfo(string? speaker, string text, string[]? tags)
@@ -48,6 +52,8 @@ namespace Game.Dialogue
             box.ShowLine(BuildInfo(line.CharacterName, line.TextWithoutCharacterName.Text, line.Metadata));
             _lineShownAt = Time.unscaledTime;
             _lineActive = true;
+            _chain = line.Metadata != null && System.Array.IndexOf(line.Metadata, ChainTag) >= 0;
+            _typedAt = -1f;
             await YarnTask.WaitUntilCanceled(token.NextContentToken);
             _lineActive = false;
         }
@@ -89,7 +95,12 @@ namespace Game.Dialogue
                 if (c > 0) choices?.Pick(c - 1);
                 return;
             }
-            if (!_lineActive || box == null || !Input.AdvancePressed) return;
+            if (_lineActive && _chain && box != null && !box.IsTyping)
+            {
+                if (_typedAt < 0f) _typedAt = Time.unscaledTime;
+                else if (Time.unscaledTime - _typedAt >= ChainSeconds) { _chain = false; runner?.RequestNextContent(); return; }
+            }
+            if (!_lineActive || box == null || !(KeysOnly ? Input.AdvanceKeyPressed : Input.AdvancePressed)) return;
             if (Time.unscaledTime - _lineShownAt < IgnoreAdvanceSeconds) return;
             if (box.IsTyping) box.CompleteTyping();
             else runner?.RequestNextContent();

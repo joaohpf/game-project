@@ -28,14 +28,23 @@ namespace Game.Editor
             {
                 var group = yard.Find(name);
                 WalkYard(group, BevelRadius);
-                foreach (var r in group.GetComponentsInChildren<MeshRenderer>())
-                    if (Mathf.Max(r.bounds.size.x, r.bounds.size.y, r.bounds.size.z) < SmallSize) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                DropSmallShadows(group);
             }
             foreach (var name in new[] { Loc01YardBuilder.YardWallNorthName, Loc01YardBuilder.YardWallSouthName, Loc01YardBuilder.YardWallEastNorthName,
                 Loc01YardBuilder.YardWallEastSouthName, Loc01YardBuilder.YardWallHouseNorthName, Loc01YardBuilder.YardWallHouseSouthName, Loc01YardBuilder.GateName })
                 WalkYard(yard.Find(name), WallRadius);
             foreach (var path in new[] { "/Carvao", "/Grelha", "/Lenha" }) Merge(yard.Find(Loc01BarbecueBuilder.GrillName + path));
             Merge(yard.Find(Loc01YardTableBuilder.CoolerName + "/" + Loc01TableSetBuilder.IceName));
+        }
+
+        /// <summary>Tira a sombra das peças menores que SmallSize e, se 'thin' &gt; 0, também dos filetes mais finos que ele.</summary>
+        public static void DropSmallShadows(Transform group, float thin = 0f)
+        {
+            foreach (var r in group.GetComponentsInChildren<MeshRenderer>())
+            {
+                var s = r.bounds.size;
+                if (Mathf.Max(s.x, s.y, s.z) < SmallSize || Mathf.Min(s.x, s.y, s.z) < thin) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>Junta os pedaços miúdos e parados de um grupo numa malha por material: um desenho no lugar de dezenas.</summary>

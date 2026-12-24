@@ -17,6 +17,8 @@ namespace Game.Characters
         int? _pose;
 
         public bool IsWalking => _path.Count > 0;
+        public bool Paused { get; set; }      // esperando alguém sair do caminho: não anda e fica parado
+        public Vector3 Next => _path.Count > 0 ? _path.Peek() : transform.position;
         public int Pose => _pose ?? startPose;
 
         public void SetPose(int pose)
@@ -27,7 +29,7 @@ namespace Game.Characters
 
         void Show(float dt)
         {
-            if (animator != null) animator.Show(Pose, IsWalking, speed, dt);
+            if (animator != null) animator.Show(Pose, IsWalking && !Paused, speed, dt);
         }
 
         /// <summary>Pose para olhar de 'from' para 'to', na tela da câmera (yaw da Loc01).</summary>
@@ -50,7 +52,7 @@ namespace Game.Characters
         /// <summary>Anda um passo e anima (Update chama; público para testar sem Play).</summary>
         public void Step(float dt)
         {
-            if (_path.Count > 0)
+            if (_path.Count > 0 && !Paused)
             {
                 var goal = _path.Peek();
                 var pos = transform.position;

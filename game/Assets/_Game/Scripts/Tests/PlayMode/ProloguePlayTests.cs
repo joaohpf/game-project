@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using Game.Cameras;
 using Game.Characters;
+using Game.Dialogue;
 using Game.Examine;
 using Game.Prologue;
 using Game.Props;
@@ -15,79 +16,12 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
-    /// <summary>Entrada simulada: cada Press vale por um quadro.</summary>
-    class FakeInput : IPrologueInput
-    {
-        public bool Interact, Examine, Advance, Held;
-        public int Choice;
-        public Vector2 Delta;
-        public bool Click;
-        public Vector2 Pointer;
-        public bool ClickPressed => Click;
-        public Vector2 PointerPosition => Pointer;
-        public bool InteractPressed => Interact;
-        public bool ExaminePressed => Examine;
-        public bool AdvancePressed => Advance;
-        public int ChoicePressed => Choice;
-        public bool PointerHeld => Held;
-        public Vector2 PointerDelta => Delta;
-    }
-
     /// <summary>
     /// Joga o prólogo de verdade (Play, Yarn Spinner real, apresentador próprio, comandos) com entrada simulada, da cozinha
     /// até o objetivo na tela, escolhendo a opção 3 da Bruna.
     /// </summary>
-    public class ProloguePlayTests
+    public class ProloguePlayTests : PlayTestSupport
     {
-        const string ScenePath = "Assets/_Game/Scenes/Locations/Loc01_CasaSantaAurora.unity";
-        FakeInput _in;
-        PrologueDirector _director;
-        DanielController _daniel;
-
-        static IEnumerator Until(Func<bool> cond, string what, float timeout = 12f)
-        {
-            float t = 0f;
-            while (!cond())
-            {
-                t += Time.unscaledDeltaTime;
-                if (t > timeout) Assert.Fail("Tempo esgotado esperando: " + what + " (passo " + UnityEngine.Object.FindFirstObjectByType<PrologueDirector>().Flow.Step + ")");
-                yield return null;
-            }
-        }
-
-        IEnumerator Press(Action set, Action clear)
-        {
-            set();
-            yield return null;
-            clear();
-            yield return null;
-        }
-
-        IEnumerator PressAdvance() { yield return Press(() => _in.Advance = true, () => _in.Advance = false); }
-        IEnumerator PressInteract() { yield return Press(() => _in.Interact = true, () => _in.Interact = false); }
-        IEnumerator PressExamine() { yield return Press(() => _in.Examine = true, () => _in.Examine = false); }
-
-        /// <summary>Avança as falas (completa a digitação e passa) até a condição valer.</summary>
-        IEnumerator AdvanceUntil(Func<bool> cond, string what)
-        {
-            float t = 0f;
-            while (!cond())
-            {
-                yield return PressAdvance();
-                yield return new WaitForSeconds(0.2f);
-                t += 0.5f;
-                if (t > 60f) Assert.Fail("Falas não terminaram: " + what + " (passo " + _director.Flow.Step + ")");
-            }
-        }
-
-        void Teleport(Vector3 p)
-        {
-            var cc = _daniel.GetComponent<CharacterController>();
-            cc.enabled = false;
-            _daniel.transform.position = p;
-            cc.enabled = true;
-        }
-
         static Vector3 InFrontOf(string item)
         {
             var p = GameObject.Find(item).transform.position;
@@ -95,14 +29,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator conversa_com_a_bela_nao_mexe_no_prologo()
+        {
+            yield return LoadLoc01();
+            var bela = GameObject.Find("Bela").GetComponent<TalkInteraction>();
+            bela.Input = _in;
+            var box = UnityEngine.Object.FindFirstObjectByType<DialogueBoxView>(FindObjectsInactive.Include);
+            var hud = UnityEngine.Object.FindFirstObjectByType<HudTextView>(FindObjectsInactive.Include);
+
+            yield return Until(() => box.Visible, "primeira fala na caixa");
+            yield return AdvanceUntil(() => _director.Flow.Step == PrologueStep.WalkHint, "cena 1 (cozinha)");
+            Teleport(bela.transform.position + Vector3.left);
+            yield return new WaitForSeconds(0.5f);
+            var step = _director.Flow.Step; // andar até o quintal já passou a dica de andar
+            Assert.IsTrue(hud.PromptVisible, "Aviso da Bela");
+
+            yield return PressInteract();
+            yield return Until(() => box.Visible, "fala da Bela");
+            Assert.AreSame(bela.transform, TalkInteraction.Partner);
+            Assert.IsFalse(_daniel.InputLocked, "Anda durante a fala");
+            yield return AdvanceUntil(() => !box.Visible, "fim da fala da Bela");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(step, _director.Flow.Step, "A conversa não avança o prólogo");
+            Assert.IsFalse(box.Visible, "Não reabre sozinha");
+            Assert.IsTrue(hud.PromptVisible, "Aviso volta");
+        }
+
+        [UnityTest]
         public IEnumerator Prologue_PlaysFromKitchenToObjective_WithOption3()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-            _director = UnityEngine.Object.FindFirstObjectByType<PrologueDirector>();
-            _daniel = UnityEngine.Object.FindFirstObjectByType<DanielController>();
-            Assert.IsNotNull(_director);
-            _in = new FakeInput();
-            _director.UseInput(_in);
+            yield return LoadLoc01();
             var box = UnityEngine.Object.FindFirstObjectByType<DialogueBoxView>(FindObjectsInactive.Include);
             var choices = UnityEngine.Object.FindFirstObjectByType<ChoiceView>(FindObjectsInactive.Include);
             var hud = UnityEngine.Object.FindFirstObjectByType<HudTextView>(FindObjectsInactive.Include);
@@ -213,11 +169,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator bilhete_clicado_abre_em_zoom_em_jogo()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-            _director = UnityEngine.Object.FindFirstObjectByType<PrologueDirector>();
-            _daniel = UnityEngine.Object.FindFirstObjectByType<DanielController>();
-            _in = new FakeInput();
-            _director.UseInput(_in);
+            yield return LoadLoc01();
             var examine = UnityEngine.Object.FindFirstObjectByType<ExamineView>();
             var hud = UnityEngine.Object.FindFirstObjectByType<HudTextView>(FindObjectsInactive.Include);
 
@@ -263,11 +215,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator objeto_selecionado_nao_se_distingue_em_jogo()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-            _director = UnityEngine.Object.FindFirstObjectByType<PrologueDirector>();
-            _daniel = UnityEngine.Object.FindFirstObjectByType<DanielController>();
-            _in = new FakeInput();
-            _director.UseInput(_in);
+            yield return LoadLoc01();
             var arrow = UnityEngine.Object.FindFirstObjectByType<SelectionArrow>();
             var outline = UnityEngine.Object.FindFirstObjectByType<SelectionOutline>();
             var examine = UnityEngine.Object.FindFirstObjectByType<ExamineView>();

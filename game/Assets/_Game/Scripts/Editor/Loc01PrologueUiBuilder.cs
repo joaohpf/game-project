@@ -17,7 +17,7 @@ namespace Game.Editor
         public const string BoxName = "CaixaDeFala";
         public const string PlateName = "PlacaNome";
         public const string VignetteName = "VinhetaExame";
-        public const string SelectionLabelName = "NomeSelecao";
+        public const string SelectionLabelName = "NomeSelecao", ProgressName = "BarraSegurar", FadeName = "TelaPreta";
         public static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
         public static readonly Color TextColor = new Color(0.93f, 0.9f, 0.84f);
         public static readonly Color NameColor = new Color(0.96f, 0.86f, 0.66f);
@@ -131,6 +131,27 @@ namespace Game.Editor
             return view;
         }
 
+        /// <summary>Canvas próprio, por cima de tudo, preto e começando transparente.</summary>
+        public static ScreenFade BuildFade(Transform parent)
+        {
+            var go = new GameObject(FadeName);
+            go.transform.SetParent(parent, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 20;
+            var black = Image(go.transform, "Preto", null, Vector2.zero, Vector2.one, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            black.color = Color.black;
+            black.raycastTarget = false;
+            var group = go.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            var fade = go.AddComponent<ScreenFade>();
+            var so = new SerializedObject(fade);
+            so.FindProperty("black").objectReferenceValue = group;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return fade;
+        }
+
         static HudTextView BuildHud(Transform canvas, Font serif)
         {
             var hint = Text(canvas, "DicaControle", serif, 28, new Color(0.9f, 0.86f, 0.78f, 0.9f), TextAnchor.LowerCenter, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(200f, 44f), new Vector2(-200f, 100f));
@@ -144,7 +165,15 @@ namespace Game.Editor
                 shadow.effectDistance = new Vector2(2f, -2f);
             }
             var hud = canvas.gameObject.AddComponent<HudTextView>();
+            var frame = Image(canvas, ProgressName, null, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 206f), new Vector2(420f, 18f));
+            frame.color = new Color(0.06f, 0.05f, 0.05f, 0.85f);
+            var fill = Image(frame.transform, "Preenchimento", null, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            fill.color = NameColor;
+            frame.raycastTarget = fill.raycastTarget = false;
+            frame.gameObject.SetActive(false);
             var so = new SerializedObject(hud);
+            so.FindProperty("progress").objectReferenceValue = frame.gameObject;
+            so.FindProperty("progressFill").objectReferenceValue = fill.rectTransform;
             so.FindProperty("hint").objectReferenceValue = hint;
             so.FindProperty("prompt").objectReferenceValue = prompt;
             so.FindProperty("objective").objectReferenceValue = objective;
@@ -187,7 +216,7 @@ namespace Game.Editor
         }
 
         /// <summary>Texto esticado entre anchors, com margens (offsetMin/Max em unidades de referência).</summary>
-        static Text Text(Transform parent, string name, Font font, int size, Color color, TextAnchor align, Vector2 aMin, Vector2 aMax, Vector2 offMin, Vector2 offMax)
+        public static Text Text(Transform parent, string name, Font font, int size, Color color, TextAnchor align, Vector2 aMin, Vector2 aMax, Vector2 offMin, Vector2 offMax)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);

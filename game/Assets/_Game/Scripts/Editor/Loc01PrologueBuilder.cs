@@ -71,7 +71,14 @@ namespace Game.Editor
             so.FindProperty("badge").objectReferenceValue = badge;
             so.FindProperty("phone").objectReferenceValue = phone;
             so.FindProperty("photoPrototype").objectReferenceValue = examine.PhotoPrototype;
-            SetObjects(so.FindProperty("targets"), new Object[] { fridgePoint, badge.GetComponent<PrologueTargetPoint>(), phone.GetComponent<PrologueTargetPoint>(), photo.GetComponent<PrologueTargetPoint>() });
+            var points = new[] { fridgePoint, badge.GetComponent<PrologueTargetPoint>(), phone.GetComponent<PrologueTargetPoint>(), photo.GetComponent<PrologueTargetPoint>() };
+            foreach (var point in points)
+            {
+                var floor = new SerializedObject(point);
+                floor.FindProperty("upperFloorY").floatValue = Loc01Util.UpperFloorY;
+                floor.ApplyModifiedPropertiesWithoutUndo();
+            }
+            SetObjects(so.FindProperty("targets"), points);
             SetObjects(so.FindProperty("glows"), glows);
             var arrow = Loc01DetailProps.BuildArrow(root, ui.SelectionLabel);
             so.FindProperty("arrow").objectReferenceValue = arrow;
@@ -89,6 +96,7 @@ namespace Game.Editor
 
         static DialogueParts BuildDialogue(Transform root, Loc01PrologueUiBuilder.Result ui)
         {
+            AssetDatabase.ImportAsset(YarnProjectPath, ImportAssetOptions.ForceUpdate); // um .yarn novo nem sempre reimporta o projeto
             var project = AssetDatabase.LoadAssetAtPath<YarnProject>(YarnProjectPath);
             if (project == null) throw new System.InvalidOperationException("Yarn Project não importado: " + YarnProjectPath + " (confira o Console por erros nos .yarn)");
             var go = new GameObject(DialogueName);

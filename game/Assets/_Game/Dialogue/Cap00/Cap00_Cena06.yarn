@@ -1,0 +1,45 @@
+// Prólogo, cena 6 até "Sabia." (docs/roteiro/historia-completa.pdf). Texto EXATO do roteiro; rubricas em #rubrica:.
+// Como nas cenas 1 e 2, ação encenada não vira texto. Comandos (PaintDirector): parar_rolo, voltar_rolo, pincel_no_nariz.
+
+title: Cap00_Cena06_Parede1
+---
+DANIEL: Esse é o amarelo que cê escolheu?
+BRUNA: É "baunilha suave".
+DANIEL: É amarelo.
+BRUNA: Custou mais caro, então é baunilha.
+===
+
+title: Cap00_Cena06_Parede2
+---
+BRUNA: Já pensou em nome?
+DANIEL: Se for menino, Daniel Júnior.
+BRUNA: Deus me livre. Um já dá trabalho.
+DANIEL: E menina?
+BRUNA: Alice.
+<<parar_rolo>>
+DANIEL: Alice... Gostei. #rubrica:para_de_pintar
+<<voltar_rolo>>
+===
+
+title: Cap00_Cena06_Parede3
+---
+BRUNA: Cê deixou uma falha ali.
+DANIEL: Onde?
+<<pincel_no_nariz>>
+BRUNA: Aqui.
+DANIEL: Ah, é assim?
+===
+
+title: Cap00_Cena06_Tinta
+---
+BRUNA: DANIEL! Minha blusa!
+DANIEL: Blusa não. "Baunilha suave".
+BRUNA: Eu te odeio. #rubrica:rindo
+DANIEL: Odeia nada.
+===
+
+title: Cap00_Cena06_Beijo
+---
+BRUNA: Cê vai limpar esse chão. #rubrica:ainda_de_olho_fechado
+DANIEL: Sabia.
+===

@@ -43,6 +43,27 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void vinheta_nao_pisca_no_zoom_dos_bilhetes()
+        {
+            var view = Object.FindFirstObjectByType<ExamineView>();
+            var vignette = GameObject.Find(Loc01PrologueUiBuilder.VignetteName).GetComponent<CanvasGroup>();
+            var group = Find(Loc01FridgeNotes.GroupName);
+            try
+            {
+                view.Open(group, Vector3.zero, 0f, 0f, false);
+                view.Tick(1f);
+                float shown = vignette.alpha;
+                Assert.Greater(shown, 0.3f, "A vinheta não apareceu");
+                view.OpenZoom(group.Find(Loc01FridgeNotes.ListName));
+                Assert.AreEqual(shown, vignette.alpha, 0.001f, "Piscou ao entrar no zoom");
+                view.Open(group, Vector3.zero, 0f, 0f, false);
+                Assert.AreEqual(shown, vignette.alpha, 0.001f, "Piscou ao sair do zoom");
+            }
+            finally { view.Close(); }
+            Assert.AreEqual(0f, vignette.alpha, "Fechar de verdade continua zerando");
+        }
+
+        [Test]
         public void bilhete_clicado_abre_em_zoom_legivel_dentro_da_tela()
         {
             var view = Object.FindFirstObjectByType<ExamineView>();

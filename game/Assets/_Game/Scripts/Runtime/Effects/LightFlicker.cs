@@ -14,6 +14,7 @@ namespace Game.Effects
         float _seed;
 
         public float Amplitude => amplitude;
+        public float BaseIntensity { get => baseIntensity; set => baseIntensity = value; }
 
         /// <summary>Intensidade para um instante (ruído de Perlin 0..1 centrado em 0,5).</summary>
         public static float IntensityAt(float baseIntensity, float amplitude, float noise01)

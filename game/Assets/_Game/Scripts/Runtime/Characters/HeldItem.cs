@@ -54,6 +54,10 @@ namespace Game.Characters
         [SerializeField] Transform sprite;   // o quad do Daniel (referência de posição e rotação do billboard)
         [SerializeField] Renderer itemRenderer;
 
+        // tamanho da textura e ponto de agarre, em px (padrão: a garrafa)
+        [SerializeField] Vector2 texturePx = new Vector2(TextureWidthPx, TextureHeightPx);
+        [SerializeField] Vector2 gripPx = new Vector2(GripPxX, GripPxY);
+
         bool _shown;
 
         public bool IsShown => _shown;
@@ -73,13 +77,17 @@ namespace Game.Characters
         public static bool IsHandVisible(int pose, bool walking, int walkFrame) => HandPixel(pose, walking, walkFrame).x >= 0;
 
         /// <summary>Posição do ponto de agarre em relação ao centro do sprite do Daniel (no plano do billboard), em metros.</summary>
-        public static Vector2 GripOffset(Vector2Int hand)
+        public static Vector2 GripOffset(Vector2Int hand) =>
+            GripOffset(hand, new Vector2(TextureWidthPx, TextureHeightPx), new Vector2(GripPxX, GripPxY));
+
+        /// <summary>O mesmo para um objeto de outro tamanho.</summary>
+        public static Vector2 GripOffset(Vector2Int hand, Vector2 texture, Vector2 grip)
         {
             float x = (hand.x - FrameWidthPx / 2f) * PixelSize;
             float y = (FrameHeightPx / 2f - hand.y) * PixelSize;
             // o quad da garrafa tem o centro no meio da textura; o agarre fica abaixo/à esquerda do centro dela
-            x -= (GripPxX - TextureWidthPx / 2f) * PixelSize;
-            y += (GripPxY - TextureHeightPx / 2f) * PixelSize;
+            x -= (grip.x - texture.x / 2f) * PixelSize;
+            y += (grip.y - texture.y / 2f) * PixelSize;
             return new Vector2(x, y);
         }
 
@@ -93,7 +101,7 @@ namespace Game.Characters
             bool visible = _shown && hand.x >= 0;
             itemRenderer.enabled = visible;
             if (!visible) return;
-            var offset = GripOffset(hand);
+            var offset = GripOffset(hand, texturePx, gripPx);
             var t = itemRenderer.transform;
             t.rotation = sprite.rotation;
             t.position = sprite.position + sprite.rotation * new Vector3(offset.x, offset.y, -TowardCamera);

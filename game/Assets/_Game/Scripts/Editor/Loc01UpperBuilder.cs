@@ -17,6 +17,7 @@ namespace Game.Editor
         public const string NurseryBlockName = "QuartoBebeFechado";
         public const string NurseryCapName = "TampaQuartoBebe";
         public const string NurseryBackName = "FundoQuartoBebe";
+        public const string NurseryEastName = "QuartoFechadoLeste";
         public const float Y0 = Loc01Util.UpperFloorY;
         public const float WallH = 6f - Y0;
 
@@ -47,9 +48,9 @@ namespace Game.Editor
         }
 
         /// <summary>
-        /// Quarto do bebê ainda não revelado: a porta não abre e o interior é um bloco quase preto até a altura do corte (some atrás
-        /// da porta mesmo que ela fique transparente), com colisão cheia. Para reabrir na história: tirar este bloco, dar à PortaBebe
-        /// as mesmas interações das outras (Loc01DoorBuilder) e montar os móveis de Loc01NurseryBuilder, rearrumados para este cômodo.
+        /// Quarto do bebê ainda não revelado (cenas 1 a 5): a porta não abre e o interior é um bloco quase preto até a altura do
+        /// corte (some atrás da porta mesmo que ela fique transparente), com colisão cheia. Na cena 6 o NurseryStates troca este bloco
+        /// pelos móveis do Loc01NurseryBuilder (ver Loc01PaintBuilder).
         /// </summary>
         static void SealNursery(Transform upper, Loc01Materials m)
         {
@@ -58,11 +59,13 @@ namespace Game.Editor
             var dark = Loc01Materials.Plain("M_Loc01_QuartoFechado", new Color(0.015f, 0.012f, 0.012f), 0f);
             dark.shader = Shader.Find("Universal Render Pipeline/Unlit"); // nenhuma luz refletida: lê como escuro não revelado
             // 5 mm por dentro das faces e entre as alturas do corpo e da tampa das divisórias: nenhuma face coincide
-            const float height = Loc01Util.CutHeight + 0.02f, gap = 0.005f;
+            const float height = Loc01Util.LowCutHeight + 0.02f, gap = 0.005f;
             Loc01Util.Box(NurseryCapName, g, new Vector3(r.center.x, Y0 + height / 2f, r.center.y), new Vector3(r.width - gap * 2f, height, r.height - gap * 2f), dark, false, false);
-            // a parede norte do quarto, acima da tampa, some no mesmo escuro (a leste já fica cortada abaixo da tampa)
-            Loc01Util.Box(NurseryBackName, g, new Vector3(r.center.x, Y0 + (Loc01Util.CutHeight + WallH) / 2f, r.yMax - gap / 2f),
-                new Vector3(r.width, WallH - Loc01Util.CutHeight, gap), dark, false, false);
+            // as faces internas acima da tampa somem no mesmo escuro: a parede norte inteira e a leste até a altura do corte (1 m)
+            Loc01Util.Box(NurseryEastName, g, new Vector3(r.xMax - gap / 2f, Y0 + (height + Loc01Util.CutHeight) / 2f, r.center.y),
+                new Vector3(gap, Loc01Util.CutHeight - height, r.height), dark, false, false);
+            Loc01Util.Box(NurseryBackName, g, new Vector3(r.center.x, Y0 + (Loc01Util.LowCutHeight + WallH) / 2f, r.yMax - gap / 2f),
+                new Vector3(r.width, WallH - Loc01Util.LowCutHeight, gap), dark, false, false);
             var col = Loc01Util.Group("Colisor", g);
             col.localPosition = new Vector3(r.center.x, Y0 + WallH / 2f, r.center.y);
             Loc01Prims.Solid(col, 0f, 0f, 0f, r.width, WallH, r.height);
@@ -167,25 +170,26 @@ namespace Game.Editor
             Partition(p, m, "DivBanheiroN1", landing, bathDoor - gap, down, down);
             Partition(p, m, "DivEscritorioN1", bathDoor + gap, studyDoor - gap, down, down);
             Partition(p, m, "DivEscritorioN2", studyDoor + gap, east, down, down);
-            // Ao norte do corredor
+            // Ao norte do corredor: o que fica entre a câmera e o quarto do casal é mais baixo (só o visual)
+            const float low = Loc01Util.LowCutHeight;
             Partition(p, m, "DivCasalO", bed, bed, up - half, north);
-            Partition(p, m, "DivBebeO", nursery, nursery, up - half, north);
-            Partition(p, m, "DivCasalS1", bed, bedDoor - gap, up, up);
-            Partition(p, m, "DivCasalS2", bedDoor + gap, nursery, up, up);
-            Partition(p, m, "DivBebeS1", nursery, nurseryDoor - gap, up, up);
-            Partition(p, m, "DivBebeS2", nurseryDoor + gap, east, up, up);
+            Partition(p, m, "DivBebeO", nursery, nursery, up - half, north, low);
+            Partition(p, m, "DivCasalS1", bed, bedDoor - gap, up, up, low);
+            Partition(p, m, "DivCasalS2", bedDoor + gap, nursery, up, up, low);
+            Partition(p, m, "DivBebeS1", nursery, nurseryDoor - gap, up, up, low);
+            Partition(p, m, "DivBebeS2", nurseryDoor + gap, east, up, up, low);
             Loc01DoorBuilder.Build(p, m); // portas (fechadas) com os batentes nos vãos
         }
 
-        /// <summary>Divisória entre (xa,za) e (xb,zb): visual a 1 m com tampa escura, colisão na altura inteira do andar.</summary>
-        static void Partition(Transform parent, Loc01Materials m, string name, float xa, float xb, float za, float zb)
+        /// <summary>Divisória entre (xa,za) e (xb,zb): visual cortado com tampa escura, colisão na altura inteira do andar.</summary>
+        static void Partition(Transform parent, Loc01Materials m, string name, float xa, float xb, float za, float zb, float height = Loc01Util.CutHeight)
         {
             float t = Loc01Plan.PartitionThickness;
             float sx = Mathf.Max(xb - xa, 0f) + (Mathf.Approximately(xa, xb) ? t : 0f);
             float sz = Mathf.Max(zb - za, 0f) + (Mathf.Approximately(za, zb) ? t : 0f);
             float cx = (xa + xb) / 2f, cz = (za + zb) / 2f;
             var g = Loc01Util.Group(name, parent);
-            Loc01Util.CutWall(g, "Corte", cx, cz, sx, sz, Y0, m);
+            Loc01Util.CutWall(g, "Corte", cx, cz, sx, sz, Y0, m, height);
             Loc01Util.Box("Rodape", g, new Vector3(cx, Y0 + 0.1f, cz), new Vector3(sx + 0.02f, 0.2f, sz + 0.02f), m.Skirting, false, false);
             var col = Loc01Util.Group("Colisor", g);
             col.localPosition = new Vector3(cx, Y0 + WallH / 2f, cz);

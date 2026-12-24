@@ -91,10 +91,11 @@ namespace Game.Editor
         }
 
         /// <summary>
-        /// Figurante parado (Bruna, Gustavo...): folha configurada, material na pose pedida, cápsula sólida (mesmas medidas do Daniel),
-        /// sprite em billboard e sombra em disco. Pose: 0 frente, 1 frente-direita, 2 direita... (veja DanielController.PoseForDirection).
+        /// Figurante parado (Bruna, Gustavo...): folha configurada, material na pose pedida, cápsula sólida (padrão: as medidas do
+        /// Daniel; bicho passa as dele, com o tamanho e o giro da sombra), sprite em billboard e sombra em disco. Pose: 0 frente, 1 frente-direita, 2 direita... (veja DanielController.PoseForDirection).
         /// </summary>
-        public static GameObject BuildStatic(Transform parent, string name, string sheetPath, string matName, Vector3 pos, int pose, int startFrame)
+        public static GameObject BuildStatic(Transform parent, string name, string sheetPath, string matName, Vector3 pos, int pose, int startFrame,
+            float radius = 0.3f, float height = 1.7f, Vector2? shadowSize = null, float shadowYaw = 0f)
         {
             var sheet = ConfigureSheet(sheetPath);
             var mat = CreateMaterial(matName, sheet, pose);
@@ -102,11 +103,11 @@ namespace Game.Editor
             root.transform.SetParent(parent, false);
             root.transform.position = pos;
             var capsule = root.AddComponent<CapsuleCollider>();
-            capsule.radius = 0.3f;
-            capsule.height = 1.7f;
-            capsule.center = new Vector3(0f, 0.85f, 0f);
+            capsule.radius = radius;
+            capsule.height = height;
+            capsule.center = new Vector3(0f, height / 2f, 0f);
             BuildSprite(root.transform, mat);
-            BuildShadowBlob(root.transform);
+            BuildShadowBlob(root.transform, shadowSize, shadowYaw);
             var walker = root.AddComponent<SpriteWalker>();
             var so = new SerializedObject(walker);
             so.FindProperty("animator").objectReferenceValue = BuildAnimator(root, sheetPath, startFrame);
@@ -134,7 +135,7 @@ namespace Game.Editor
         }
 
         /// <summary>Sombra em disco no chão sob o personagem: escura no centro, borda suave.</summary>
-        public static void BuildShadowBlob(Transform parent)
+        public static void BuildShadowBlob(Transform parent, Vector2? size = null, float yaw = 0f)
         {
             var mat = Loc01Util.GetMaterial("M_Daniel_Sombra", null, Color.black, Vector2.one);
             mat.shader = Shader.Find("Game/SpriteShadow");
@@ -147,8 +148,9 @@ namespace Game.Editor
             UnityEngine.Object.DestroyImmediate(blob.GetComponent<Collider>());
             blob.transform.SetParent(parent, false);
             blob.transform.localPosition = new Vector3(0f, 0.015f, 0f);
-            blob.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            blob.transform.localScale = new Vector3(1f, 0.85f, 1f);
+            blob.transform.localRotation = Quaternion.Euler(90f, yaw, 0f);
+            var s = size ?? new Vector2(1f, 0.85f);
+            blob.transform.localScale = new Vector3(s.x, s.y, 1f);
             var mr = blob.GetComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.Off;

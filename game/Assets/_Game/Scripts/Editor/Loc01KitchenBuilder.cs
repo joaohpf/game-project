@@ -188,7 +188,7 @@ namespace Game.Editor
 
         static void Chair(Transform moveis, string name, float x, float gz, float heading)
         {
-            Loc01Props.Place("dining_chair_02", moveis, name, P.G(x, 0f, gz), heading, 0.9f, true);
+            Loc01Garments.SeatCushion(Loc01Props.Place("dining_chair_02", moveis, name, P.G(x, 0f, gz), heading, 0.9f, true));
         }
 
         static void BuildTrash(Transform moveis, Loc01Materials m)

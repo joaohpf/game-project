@@ -40,6 +40,7 @@ namespace Game.Tests.EditMode
                     var leaf = door.Find(Loc01DoorBuilder.PivotName + "/" + Loc01DoorBuilder.LeafName).GetComponent<Renderer>();
                     Assert.IsTrue(fader.IsFaded(leaf), name + " continuou opaca na frente do Daniel");
                     Assert.IsTrue(door.GetComponentsInChildren<Renderer>().All(fader.IsFaded), name + ": batente ou enfeite ficou opaco");
+                    Assert.IsTrue(door.GetComponentsInChildren<Renderer>().All(r => r.forceRenderingOff), name + ": sobrou vulto da porta sobre o Daniel");
                     var walls = Find(Loc01UpperBuilder.PartitionsName).GetComponentsInChildren<Renderer>()
                         .Where(r => !r.transform.IsChildOf(door.parent) && fader.IsFaded(r)).Select(r => r.transform.parent.name).ToArray();
                     Assert.IsEmpty(walls, "Divisórias sumiram à toa: " + string.Join(", ", walls));
@@ -67,7 +68,7 @@ namespace Game.Tests.EditMode
             Toggle().SetLevel(HouseLevel.Upper);
             var inside = Object.FindObjectsByType<Renderer>().Where(x => HouseFacadeToggle.IsVisible(x) && x.bounds.center.y > Y0 + 0.05f && x.bounds.center.y < Y0 + 2.9f
                 && r.Contains(new Vector2(x.bounds.center.x, x.bounds.center.z))).Select(x => x.name).ToArray();
-            CollectionAssert.AreEquivalent(new[] { Loc01UpperBuilder.NurseryCapName, Loc01UpperBuilder.NurseryBackName }, inside, "Só o escuro dentro do quarto");
+            CollectionAssert.AreEquivalent(new[] { Loc01UpperBuilder.NurseryCapName, Loc01UpperBuilder.NurseryBackName, Loc01UpperBuilder.NurseryEastName }, inside, "Só o escuro dentro do quarto");
             Assert.IsEmpty(Object.FindObjectsByType<Light>().Where(l => l.transform.position.y > Y0 && r.Contains(new Vector2(l.transform.position.x, l.transform.position.z))).Select(l => l.name), "Sem luz");
 
             var cap = Find(Loc01UpperBuilder.NurseryCapName).GetComponent<Renderer>();
@@ -78,7 +79,7 @@ namespace Game.Tests.EditMode
             Assert.LessOrEqual(b.min.z, r.yMin + 0.02f);
             Assert.GreaterOrEqual(b.max.z, r.yMax - 0.02f);
             // entre o topo do corpo (1,00) e o da tampa (1,03) das divisórias: nenhuma face coincide
-            Assert.That(b.max.y - Y0, Is.InRange(Loc01Util.CutHeight + 0.01f, Loc01Util.CutHeight + 0.025f));
+            Assert.That(b.max.y - Y0, Is.InRange(Loc01Util.LowCutHeight + 0.01f, Loc01Util.LowCutHeight + 0.025f));
 
             Physics.SyncTransforms();
             for (float x = r.xMin + 0.3f; x <= r.xMax - 0.3f; x += 0.4f)
@@ -98,7 +99,7 @@ namespace Game.Tests.EditMode
             var b = back.bounds;
             Assert.LessOrEqual(b.min.x, r.xMin + 0.01f);
             Assert.GreaterOrEqual(b.max.x, r.xMax - 0.01f);
-            Assert.LessOrEqual(b.min.y, Y0 + Loc01Util.CutHeight + 0.01f);
+            Assert.LessOrEqual(b.min.y, Y0 + Loc01Util.LowCutHeight + 0.01f);
             Assert.GreaterOrEqual(b.max.y, Y0 + Loc01UpperBuilder.WallH - 0.01f, "Cobre a parede até em cima");
             Assert.Less(b.min.z, r.yMax, "Na frente da face da parede norte");
             var sills = Object.FindObjectsByType<Renderer>().Where(x => x.name == "PeitorilLesteBaixo" && x.bounds.center.z > r.yMin && x.bounds.center.z < r.yMax);
@@ -107,6 +108,19 @@ namespace Game.Tests.EditMode
             var east = Object.FindObjectsByType<Renderer>().Where(x => HouseFacadeToggle.IsVisible(x) && x.bounds.max.y > Y0 + Loc01Util.CutHeight + 0.1f
                 && x.bounds.center.x > r.xMax && x.bounds.center.z > r.yMin && x.bounds.center.z < r.yMax && x.bounds.min.y > Y0 - 0.1f && x.bounds.min.y < Y0 + Loc01UpperBuilder.WallH && x.bounds.center.x < Loc01Plan.EastX + 0.5f && x.bounds.size.x < 1f).Select(x => x.name);
             Assert.IsEmpty(east, "Parede leste acima da tampa");
+        }
+
+        /// <summary>Regressão: sobrava uma faixa iluminada de ~43 cm na face interna da parede leste, acima da tampa.</summary>
+        [Test]
+        public void quarto_bebe_sem_faixa_clara_na_parede_leste()
+        {
+            var r = Loc01Plan.Nursery;
+            Toggle().SetLevel(HouseLevel.Upper);
+            var dark = Find(Loc01UpperBuilder.NurseryCapName).GetComponent<Renderer>().sharedMaterial;
+            float top = Y0 + Loc01Util.CutHeight - 0.01f;
+            Assert.IsTrue(Object.FindObjectsByType<Renderer>().Any(x => x.sharedMaterial == dark && x.bounds.min.x >= r.xMax - 0.02f
+                && x.bounds.max.x >= r.xMax - 0.01f && x.bounds.min.y <= Y0 + Loc01Util.LowCutHeight + 0.03f && x.bounds.max.y >= top
+                && x.bounds.min.z <= r.yMin + 0.02f && x.bounds.max.z >= r.yMax - 0.02f));
         }
 
         /// <summary>Quantas vezes algum objeto é desenhado em mapas de sombra: por luz ligada com sombra, o que está no alcance dela.</summary>

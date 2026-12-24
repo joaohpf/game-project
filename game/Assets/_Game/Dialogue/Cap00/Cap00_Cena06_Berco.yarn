@@ -1,0 +1,42 @@
+// Prólogo, cena 6, "O berço" e o móbile (docs/roteiro/historia-completa.pdf). Texto EXATO do roteiro.
+// Ação encenada não vira texto. Comando (CribDirector): encostar.
+
+title: Cap00_Cena06_Manual
+---
+BRUNA: Lê o manual.
+DANIEL: Sou investigador. Eu deduzo.
+===
+
+title: Cap00_Cena06_Grade
+---
+BRUNA: Deduziu errado, detetive.
+DANIEL: Sobrou parafuso, isso é bom sinal.
+BRUNA: Não é, não.
+===
+
+title: Cap00_Cena06_Janela
+---
+BRUNA: Aí... Não sei. Na janela bate sol.
+DANIEL: Cê que pediu na janela.
+BRUNA: Eu pedi antes de ver na janela. Põe naquela parede?
+DANIEL: Meu pulso manda lembranças.
+BRUNA: Manda ele empurrar também.
+===
+
+title: Cap00_Cena06_Parede
+---
+BRUNA: Agora sim. Dá pra ver da porta.
+DANIEL: Certeza?
+BRUNA: Não. Mas cê tá com uma cara de dó que eu vou deixar.
+<<encostar>>
+BRUNA: Vai dar certo, né?
+DANIEL: Já deu.
+===
+
+title: Cap00_Cena06_Mobile
+---
+DANIEL: Estrela? Achei que ia ser bicho.
+BRUNA: Estrela. Pra quando você chegar tarde, ela ter companhia.
+DANIEL: Ela? Já decidiu que é menina?
+BRUNA: Eu não. Ela.
+===

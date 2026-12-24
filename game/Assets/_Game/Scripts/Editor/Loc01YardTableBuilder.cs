@@ -35,6 +35,7 @@ namespace Game.Editor
             Loc01TableSetBuilder.Cloth(g, y.Checker);
             Loc01TableSetBuilder.Places(g, house, y);
 
+            Loc01TableFood.SlicedBread(g, y);
             // Três tigelas de vinagrete
             float[] bx = { -1.05f, -0.05f, 0.95f }, bz = { -0.04f, -0.035f, -0.035f };
             for (int i = 0; i < 3; i++)
@@ -80,11 +81,11 @@ namespace Game.Editor
 
         static void BuildChairs(Transform yard)
         {
-            // x, gz, yaw do Godot (0 = olha para +Z do Godot); a sexta fica afastada, virada para a churrasqueira
+            // x, gz, yaw do Godot (0 = olha para +Z do Godot); tortas como de quem acabou de levantar; a sexta fica afastada
             var list = new[]
             {
-                (6.4f, -0.74f, 4f), (7.55f, -0.84f, -9f), (8.6f, -0.72f, 2f),
-                (6.7f, 1.76f, 175f), (8.45f, 1.84f, 191f), (11.0f, 1.75f, 162f)
+                (6.4f, -0.76f, 14f), (7.55f, -0.84f, -9f), (8.6f, -0.78f, -18f),
+                (6.7f, 1.76f, 175f), (8.45f, 1.98f, 212f), (11.0f, 1.75f, 162f)
             };
             for (int i = 0; i < list.Length; i++)
             {

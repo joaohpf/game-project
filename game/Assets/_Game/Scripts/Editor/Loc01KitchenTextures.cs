@@ -7,7 +7,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Texturas geradas por código (arquivos novos em Tex/Gen, criados só se faltarem): madeira, pedra do tampo, metal escovado,
-    /// relevo do azulejo e mapas de brilho a partir das texturas de rugosidade que o projeto já tem.
+    /// relevo do azulejo, trama de tecido e mapas de brilho a partir das texturas de rugosidade que o projeto já tem.
     /// </summary>
     public static class Loc01KitchenTextures
     {
@@ -72,6 +72,24 @@ namespace Game.Editor
                 if (withMask) Write(mask, m, Size, Size);
             }
             return new Set { Color = Load(color, TextureImporterType.Default, true), Normal = Load(normal, TextureImporterType.NormalMap, false), Mask = withMask ? Load(mask, TextureImporterType.Default, false) : null };
+        }
+
+        /// <summary>Relevo de trama de tecido (64 fios por ladrilho), bem raso.</summary>
+        public static Texture2D Weave()
+        {
+            string path = Dir + "/trama_nor.png";
+            if (!File.Exists(path))
+            {
+                var h = new float[Size * Size];
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float u = x / (float)Size, v = y / (float)Size;
+                        h[y * Size + x] = Mathf.Sin(u * 128f * Mathf.PI) * Mathf.Sin(v * 128f * Mathf.PI) * 0.6f + Noise(u, v, 24, 24) * 0.4f;
+                    }
+                Write(path, NormalFrom(h, Size, Size, 0.35f), Size, Size);
+            }
+            return Load(path, TextureImporterType.NormalMap, false);
         }
 
         /// <summary>Mapa de brilho (alfa = 1 - rugosidade) a partir de uma textura de rugosidade do projeto.</summary>

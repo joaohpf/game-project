@@ -29,7 +29,7 @@ namespace Game.Editor
             Loc01Util.Box("TapeteEscritorio", room, new Vector3(DeskX, Y0 + 0.008f, r.yMin + 1.2f), new Vector3(2.4f, 0.016f, 1.3f), m.RugKitchen, false, false);
             Loc01Props.Place("potted_plant_02", room, "PlantaEscritorio", new Vector3(r.xMax - 0.45f, Y0, r.yMin + 0.45f), 0f, 0.95f, true);
             Loc01Props.Place("cardboard_box_01", room, "CaixaArquivo", new Vector3(r.xMax - 0.34f, Y0, r.yMin + 1.2f), 0f, 0.3f, true);
-            Loc01Props.Place("cardboard_box_01", room, "CaixaArquivoCima", new Vector3(r.xMax - 0.34f, Y0 + 0.3f, r.yMin + 1.2f), -8f, 0.24f);
+            Loc01Props.Place("cardboard_box_01", room, "CaixaArquivoCima", new Vector3(r.xMax - 0.34f, Y0 + 0.3f, r.yMin + 1.2f), 0f, 0.24f);
             return room;
         }
 
@@ -46,22 +46,15 @@ namespace Game.Editor
             Loc01Props.Place("classic_laptop", room, LaptopName, new Vector3(x + 0.1f, top, z - 0.12f), 0f, 0.3f);
             Loc01Props.NoShadows(Loc01Props.Place("desk_lamp_arm_01", room, "LuminariaEscrivaninha", new Vector3(x - 0.55f, top, z - 0.18f), 30f, 0.5f));
             Loc01BedroomBuilder.AddLamp(room, "LuzEscrivaninha", new Vector3(x - 0.35f, top + 0.45f, z - 0.03f), new Color(1f, 0.8f, 0.5f), 1.6f, 3.6f, false);
-            // Pilhas de papéis, pastas de casos e uma prancheta
-            var rnd = new System.Random(3);
-            for (int i = 0; i < 5; i++)
-            {
-                var sheet = Loc01Util.Box("PapelSolto", room, new Vector3(x + 0.4f + (float)rnd.NextDouble() * 0.1f, top + 0.004f + i * 0.004f, z + (float)rnd.NextDouble() * 0.1f), new Vector3(0.21f, 0.003f, 0.3f), m.White, false, false);
-                sheet.transform.localRotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 40f - 20f, 0f);
-            }
-            for (int i = 0; i < 4; i++)
-            {
-                var folder = Loc01Util.Box("PastaCaso", room, new Vector3(x + 0.48f, top + 0.015f + i * 0.03f, z - 0.2f), new Vector3(0.24f, 0.028f, 0.3f), i % 2 == 0 ? m.Cardboard : m.PaintBlue, false, false);
-                folder.transform.localRotation = Quaternion.Euler(0f, 6f * i - 8f, 0f);
-            }
-            Loc01Props.Place("clipboard", room, "Prancheta", new Vector3(x - 0.3f, top + 0.005f, z + 0.18f), 15f, 0.04f);
-            Loc01Props.Place("stationery_supplies", room, "Canetas", new Vector3(x + 0.6f, top, z - 0.28f), 0f, 0.14f);
+            // Dois papéis soltos, três pastas de casos empilhadas quase alinhadas, canetas e a caneca
+            foreach (var (dx, dz, yaw, level) in new[] { (0.4f, 0.08f, -8f, 0), (0.43f, 0.11f, 7f, 1) })
+                Loc01Util.Box("PapelSolto", room, new Vector3(x + dx, top + 0.002f + level * 0.004f, z + dz), new Vector3(0.21f, 0.003f, 0.3f), m.White, false, false)
+                    .transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            for (int i = 0; i < 3; i++)
+                Loc01Util.Box("PastaCaso", room, new Vector3(x + 0.7f, top + 0.015f + i * 0.03f, z - 0.02f), new Vector3(0.24f, 0.028f, 0.3f), i % 2 == 0 ? m.Cardboard : m.PaintBlue, false, false)
+                    .transform.localRotation = Quaternion.Euler(0f, 3f * i - 3f, 0f);
+            Loc01Props.Place("stationery_supplies", room, "Canetas", new Vector3(x + 0.5f, top, z - 0.28f), 0f, 0.14f);
             P.Cyl(room, "CanecaCafe", x - 0.25f, top + 0.05f, -(z - 0.18f), 0.04f, 0.1f, m.Ceramic);
-            Loc01Props.Place("book_encyclopedia_set_01", room, "LivrosEscrivaninha", new Vector3(x - 0.55f, top, z + 0.15f), 90f, 0.14f);
         }
 
         /// <summary>Estante com livros e enciclopédias em cima, na divisória do corredor, de frente para o sul.</summary>

@@ -7,6 +7,9 @@ namespace Game.Prologue
     {
         [SerializeField] PrologueTarget kind;
         [SerializeField] float radius = 1.3f;
+        [SerializeField] float upperFloorY = float.PositiveInfinity; // topo da laje do 2º andar, gravado pelo builder
+
+        const float FloorSlack = 0.5f; // folga abaixo do piso de cima (fim da escada)
 
         public PrologueTarget Kind => kind;
         public float Radius => radius;
@@ -18,14 +21,16 @@ namespace Game.Prologue
         /// </summary>
         public const float DepthWeight = 0.35f;
 
-        /// <summary>Alvo mais próximo (distância no plano do chão, z com peso reduzido) dentro do próprio raio; None se não houver.</summary>
+        bool Upstairs(float y) => y >= upperFloorY - FloorSlack;
+
+        /// <summary>Alvo mais próximo (distância no plano do chão, z com peso reduzido) dentro do próprio raio e no mesmo andar de 'from'; None se não houver.</summary>
         public static PrologueTarget Nearest(PrologueTargetPoint[] points, Vector3 from)
         {
             var best = PrologueTarget.None;
             float bestDist = float.MaxValue;
             foreach (var p in points)
             {
-                if (p == null) continue;
+                if (p == null || p.Upstairs(p.transform.position.y) != p.Upstairs(from.y)) continue;
                 var d = p.transform.position - from;
                 d.y = 0f;
                 float dist = d.magnitude;

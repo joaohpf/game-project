@@ -20,16 +20,27 @@ namespace Game.Characters
         MaterialPropertyBlock _block;
         float _clock;
         bool _started;
-        int _key = -1;
+        int _key = -1, _pose;
 
         public bool IsWalking { get; private set; }
         public int Frame { get; private set; }
         public Texture2D WalkSheet => walkSheet;
+        public Texture2D IdleSheet => idleSheet;
+
+        /// <summary>Troca de roupa em jogo: parado e andando juntos.</summary>
+        public void SetSheets(Texture2D idle, Texture2D walk)
+        {
+            idleSheet = idle;
+            walkSheet = walk;
+            _key = -1;
+            if (target != null) Show(_pose, IsWalking, 0f, 0f);
+        }
 
         /// <summary>Avança o relógio e mostra o quadro da pose; 'velocidade' (m/s) só vale andando.</summary>
         public void Show(int pose, bool walking, float speed, float dt)
         {
             if (target == null) return;
+            _pose = pose;
             walking &= walkSheet != null;
             if (!_started || walking != IsWalking)
             {

@@ -41,7 +41,11 @@ namespace Game.Editor
             foreach (float side in new[] { -1f, 1f })
             {
                 // Cortina aberta: cada lado cobre um pouco da borda da janela
-                Loc01Util.Box("Cortina", parent, At(side * (w / 2f - 0.02f + 0.0f), -0.03f, 0.28f), Size(panelW, panelH, 0.04f), curtain);
+                float seed = side < 0f ? 0.4f : 2.3f;
+                var panel = Loc01Loft.Place("Cortina", parent, At(side * (w / 2f - 0.02f), -0.03f + panelH / 2f, 0.28f), curtain,
+                    "Cortina_" + Mathf.RoundToInt(panelH * 1000f) + (side < 0f ? "_E" : "_D"),
+                    () => Loc01Cloth.Hanging(panelW, panelH, 0f, 0f, 4f, 0.012f, 0.023f, 0.03f, 0.008f, seed));
+                panel.transform.localRotation = Quaternion.LookRotation(inward);
             }
         }
 

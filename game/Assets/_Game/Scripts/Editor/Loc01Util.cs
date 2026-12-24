@@ -18,6 +18,7 @@ namespace Game.Editor
         public const float YardMuroHeight = 2.3f;
         public const float UpperFloorY = 3.07f; // topo da laje do 2º andar
         public const float CutHeight = 1.0f;    // altura das paredes da frente cortadas (= peitoril das janelas)
+        public const float LowCutHeight = 0.55f; // divisórias entre a câmera e o quarto do casal
 
         public static GameObject Box(string name, Transform parent, Vector3 position, Vector3 size, Material mat, bool collider = false, bool castShadow = true)
         {
@@ -36,13 +37,13 @@ namespace Game.Editor
         }
 
         /// <summary>
-        /// Trecho de parede cortada: corpo de reboco até CutHeight acima de baseY e tampa fina em tom mais escuro (a espessura da parede).
+        /// Trecho de parede cortada: corpo de reboco até 'height' acima de baseY e tampa fina em tom mais escuro (a espessura da parede).
         /// Só visual (sem colisão e sem sombra): a colisão fica na parede inteira.
         /// </summary>
-        public static void CutWall(Transform parent, string name, float cx, float cz, float sx, float sz, float baseY, Loc01Materials m)
+        public static void CutWall(Transform parent, string name, float cx, float cz, float sx, float sz, float baseY, Loc01Materials m, float height = CutHeight)
         {
-            Box(name, parent, new Vector3(cx, baseY + CutHeight / 2f, cz), new Vector3(sx, CutHeight, sz), m.Wall, false, false);
-            Box(name + "Topo", parent, new Vector3(cx, baseY + CutHeight + 0.015f, cz), new Vector3(sx + 0.01f, 0.03f, sz + 0.01f), m.WallCap, false, false);
+            Box(name, parent, new Vector3(cx, baseY + height / 2f, cz), new Vector3(sx, height, sz), m.Wall, false, false);
+            Box(name + "Topo", parent, new Vector3(cx, baseY + height + 0.015f, cz), new Vector3(sx + 0.01f, 0.03f, sz + 0.01f), m.WallCap, false, false);
         }
 
         public static Transform Group(string name, Transform parent)

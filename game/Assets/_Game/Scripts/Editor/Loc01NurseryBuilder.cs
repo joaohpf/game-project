@@ -1,152 +1,179 @@
+using Game.Locations;
 using UnityEngine;
 using P = Game.Editor.Loc01Prims;
 
 namespace Game.Editor
 {
     /// <summary>
-    /// Quartinho do bebê, em pintura/obra. Guardado para quando o cômodo for revelado na história (hoje nada o monta; como reabrir: ver
-    /// SealNursery em Loc01UpperBuilder): lona no chão, parede pela metade, latas de tinta,
-    /// escada de pintor, berço desmontado (painéis e caixas) e luz de obra. O Daniel pinta aqui no prólogo.
+    /// Quartinho do bebê aberto (cenas 6 e 7): a janela e o sol, as sobras do berço, o quarto sem cor da cena 7 e a pintura: lona, balde, bandeja, escada, caixas com o berço desmontado, a lata e o banquinho
+    /// da Bruna com o biscoito. Começa desligado; o NurseryStates troca o bloco escuro por ele em jogo. O caminho da porta até a
+    /// janela (leste) e até a parede norte fica livre para o berço da etapa C.
     /// </summary>
     public static class Loc01NurseryBuilder
     {
-        public const string RoomName = "QuartoBebe";
-        public const string LadderName = "EscadaPintor";
+        public const string RoomName = "QuartoBebe", OpenName = "QuartoBebeAberto";
+        public const string LadderName = "EscadaPintor", CoverName = "CaixaDaBruna", CribBoxName = "CaixaBerco", StoolName = "Banquinho";
         const float Y0 = Loc01Util.UpperFloorY;
 
-        public static Transform Build(Transform upper, Loc01Materials m)
+        public const string WindowName = "JanelaQuartinho", SunName = "SolDoQuartinho", CribStuffName = "SobraDoBerco";
+        public const string ColdName = "QuartinhoCena7", BabyBoxSpotName = "CaixaQuartoDoBebe";
+        // SUPOSIÇÃO: a janela do quartinho é na parede norte, a que a câmera mostra
+        public const float WindowX = 0.75f, WindowY = Y0 + 1.55f, WindowW = 1f, WindowH = 1.1f;
+        const float ProfileSaturation = -55f; // SUPOSIÇÃO: quanto a cena 7 perde de cor
+        public const string ColdProfilePath = "Assets/_Game/Settings/Loc01Cena7Profile.asset";
+        /// <summary>Caixa vazia que sobra no canto depois que o berço sai das caixas (x, z, largura, fundo).</summary>
+        public static Rect EmptyBox => new Rect(Loc01Plan.Nursery.xMax - 0.42f, Loc01Plan.Nursery.yMin + 0.04f, 0.38f, 0.38f);
+
+        public static readonly Vector3 BrunaSeat = new Vector3(-0.5f, Y0 + 0.03f, 1.45f);
+        public static readonly Vector3 DanielStart = new Vector3(0.4f, Y0 + 0.03f, 1.2f);
+
+        public class Parts
         {
+            public GameObject Open, Painting, Crib, Cold, Sun;
+            public Transform Window;
+        }
+
+        public static Parts Build(Transform upper, Loc01Materials m)
+        {
+            var r = Loc01Plan.Nursery;
+            var open = Loc01Util.Group(OpenName, upper);
+            var window = BuildWindow(open, m, r);
+            var sun = BuildSun(upper, m, r);
+            var crib = BuildLeftovers(upper, m);
+            var cold = BuildCold(upper, m, r);
+
             var room = Loc01Util.Group(RoomName, upper);
-            // Os móveis foram montados em volta de (-1,45; 3,0); o grupo vai para o cômodo atual (falta rearrumar para o tamanho dele)
-            var target = Loc01Plan.Nursery.center;
-            room.localPosition = new Vector3(target.x + 1.45f, 0f, target.y - 3.0f);
-            BuildDropCloth(room, m);
-            BuildHalfPaintedWall(room, m);
-            BuildPaintStuff(room, m);
-            BuildCrib(room, m);
-            BuildExtras(room, m);
+            Loc01Util.Box("Lona", room, new Vector3(r.center.x + 0.1f, Y0 + 0.008f, r.center.y + 0.1f), new Vector3(r.width - 0.35f, 0.012f, r.height - 0.45f), m.Tarp, false, false);
 
-            Loc01Props.Place("wooden_ladder_02", room, LadderName, new Vector3(-2.2f, Y0, 3.95f), 180f, 1.7f, true);
-            // Luz de obra num tripé, com sombra
-            var stand = P.At(room, "TripeLuzObra", -3.9f, Y0, 2.3f);
-            Loc01Util.Box("Haste", stand, new Vector3(0f, 0.8f, 0f), new Vector3(0.04f, 1.6f, 0.04f), m.DarkMetal);
-            Loc01Util.Box("Base", stand, new Vector3(0f, 0.03f, 0f), new Vector3(0.5f, 0.06f, 0.5f), m.DarkMetal);
-            Loc01Util.Box("Refletor", stand, new Vector3(0f, 1.65f, 0f), new Vector3(0.3f, 0.22f, 0.12f), m.Gold, false, false);
-            P.Solid(stand, 0f, 0.8f, 0f, 0.5f, 1.6f, 0.5f);
-            Loc01BedroomBuilder.AddLamp(stand, "LuzObra", new Vector3(0f, 1.55f, 0.15f), new Color(1f, 0.9f, 0.7f), 2.6f, 6f);
+            // canto sudeste: o berço ainda desmontado, em caixas empilhadas (altas para aparecer por cima das paredes cortadas)
+            var boxes = Loc01Util.Group(CribBoxName, room);
+            boxes.localPosition = new Vector3(r.xMax - 0.68f, Y0, r.yMin + 0.45f);
+            Loc01Util.Box("Caixa", boxes, new Vector3(0f, 0.15f, 0f), new Vector3(0.46f, 0.3f, 0.56f), m.Cardboard, true);
+            Loc01Util.Box("CaixaDoMeio", boxes, new Vector3(0.01f, 0.43f, -0.01f), new Vector3(0.42f, 0.26f, 0.5f), m.Cardboard, false);
+            Loc01Util.Box("CaixaDeCima", boxes, new Vector3(-0.01f, 0.65f, 0.01f), new Vector3(0.38f, 0.18f, 0.42f), m.Cardboard, false);
+            Loc01Util.Box("Fita", boxes, new Vector3(-0.01f, 0.742f, 0.01f), new Vector3(0.07f, 0.004f, 0.42f), m.Tape, false, false);
+            Loc01Props.Place("wooden_ladder_02", room, LadderName, new Vector3(r.xMax - 0.2f, Y0, r.yMin + 0.24f), 0f, 1.15f, true);
 
-            Loc01DetailBuilder.Switch(room, m, new Vector3(-3.5f, Y0 + 1.2f, 1.47f), 0f);
-            Loc01DetailBuilder.Socket(room, m, new Vector3(0.6f, Y0 + 0.3f, 4.55f), 180f);
-            return room;
+            // a lata de tinta aberta e a bandeja
+            var can = P.At(room, "LataTinta", r.xMax - 0.3f, Y0, -(r.yMax - 0.25f));
+            P.Cyl(can, "Corpo", 0f, 0.11f, 0f, 0.1f, 0.22f, m.DarkMetal);
+            P.Cyl(can, "Tinta", 0f, 0.221f, 0f, 0.085f, 0.004f, m.PaintYellow);
+            var tray = Loc01Util.Group("BandejaTinta", room);
+            tray.localPosition = new Vector3(r.xMin + 0.32f, Y0 + 0.016f, r.yMax - 0.28f);
+            Loc01Util.Box("Bandeja", tray, new Vector3(0f, 0.015f, 0f), new Vector3(0.3f, 0.03f, 0.24f), m.White, false, false);
+            Loc01Util.Box("TintaBandeja", tray, new Vector3(0f, 0.032f, 0f), new Vector3(0.24f, 0.004f, 0.18f), m.PaintYellow, false, false);
+
+            // banquinho da Bruna, a caixa que cobre as pernas dela (do lado da câmera) e o pacote de biscoito
+            var stool = Loc01Util.Group(StoolName, room);
+            stool.localPosition = BrunaSeat;
+            Loc01Util.Box("Assento", stool, new Vector3(0f, 0.4f, 0f), new Vector3(0.34f, 0.05f, 0.34f), m.WoodLight, false);
+            foreach (float x in new[] { -0.13f, 0.13f })
+                foreach (float z in new[] { -0.13f, 0.13f })
+                    Loc01Util.Box("Pe", stool, new Vector3(x, 0.19f, z), new Vector3(0.04f, 0.38f, 0.04f), m.WoodDark, false, false);
+            var cover = Loc01Util.Group(CoverName, room);
+            cover.localPosition = BrunaSeat + new Vector3(0.19f, -0.03f, -0.19f);
+            cover.localRotation = Quaternion.Euler(0f, Loc01HouseBuilder.CameraYaw, 0f);
+            Loc01Util.Box("Caixa", cover, new Vector3(0f, 0.24f, 0f), new Vector3(0.48f, 0.48f, 0.2f), m.Cardboard, true);
+            var pack = Loc01Materials.Plain("M_Loc01_Biscoito", new Color(0.78f, 0.2f, 0.16f), 0.45f);
+            var cookie = Loc01Materials.Plain("M_Loc01_BiscoitoMassa", new Color(0.82f, 0.62f, 0.34f), 0.05f);
+            Loc01Util.Box("PacoteBiscoito", cover, new Vector3(0.11f, 0.52f, 0f), new Vector3(0.17f, 0.075f, 0.08f), pack, false, false);
+            P.Cyl(cover, "Biscoito", -0.07f, 0.488f, 0f, 0.035f, 0.012f, cookie);
+
+            return new Parts { Open = open.gameObject, Painting = room.gameObject, Crib = crib.gameObject, Cold = cold.gameObject, Sun = sun.gameObject, Window = window };
         }
 
-        static void BuildDropCloth(Transform room, Loc01Materials m)
+        /// <summary>Janela na parede norte, a que a câmera mostra: vidro, caixilho, cortinas e o céu atrás (por fora ela atravessa a parede).</summary>
+        static Transform BuildWindow(Transform parent, Loc01Materials m, Rect r)
         {
-            var g = P.At(room, "LonaChao", -1.3f, Y0, 3.0f);
-            Loc01Util.Box("Lona", g, new Vector3(0f, 0.008f, 0f), new Vector3(3.2f, 0.016f, 2.2f), m.Tarp, false, false);
-            var rnd = new System.Random(11);
-            for (int i = 0; i < 5; i++) // dobras e amassados
+            var g = Loc01Util.Group(WindowName, parent);
+            var c = new Vector3(WindowX, WindowY, Loc01Plan.UpperNorthZ);
+            Loc01Util.Box("CeuNublado", g, new Vector3(WindowX, WindowY, r.yMax - 0.004f), new Vector3(WindowW, WindowH, 0.004f), Unlit("M_Loc01_CeuFrio", new Color(0.55f, 0.6f, 0.66f)), false, false);
+            Loc01Util.Box("Vidro", g, c, new Vector3(WindowW, WindowH, 0.36f), m.Glass, false, false);
+            Loc01DecorBuilder.Dress(g, c, true, WindowW, WindowH, m, m.Curtain, -1f);
+            return g;
+        }
+
+        /// <summary>O sol: céu claro na janela, a mancha no chão com a cruz do caixilho e uma luz quente sem sombra.</summary>
+        static Transform BuildSun(Transform upper, Loc01Materials m, Rect r)
+        {
+            var g = Loc01Util.Group(SunName, upper);
+            Loc01Util.Box("CeuDeSol", g, new Vector3(WindowX, WindowY, r.yMax - 0.009f), new Vector3(WindowW, WindowH, 0.004f), Unlit("M_Loc01_CeuSol", new Color(1f, 0.93f, 0.72f)), false, false);
+            var patch = Unlit("M_Loc01_ManchaDeSol", new Color(1f, 0.78f, 0.4f, 0.32f));
+            patch.SetFloat("_Surface", 1f);
+            patch.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            patch.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            patch.SetFloat("_ZWrite", 0f);
+            patch.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            patch.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            UnityEditor.EditorUtility.SetDirty(patch);
+            for (int row = 0; row < 2; row++)
+                for (int col = 0; col < 2; col++)
+                {
+                    float z = r.yMax - 0.42f - row * 0.44f; // entra pela janela e cai para dentro, um pouco de lado
+                    var pane = Loc01Util.Box("ManchaDeSol", g, new Vector3(WindowX - 0.24f + col * 0.48f - row * 0.14f, Y0 + 0.018f, z), new Vector3(0.44f, 0.002f, 0.4f), patch, false, false);
+                    pane.GetComponent<MeshRenderer>().receiveShadows = false;
+                }
+            Loc01BedroomBuilder.AddLamp(g, "LuzDoSol", new Vector3(WindowX, Y0 + 1.5f, r.yMax - 0.5f), new Color(1f, 0.85f, 0.58f), 2.2f, 3.5f, false);
+            return g;
+        }
+
+        static Material Unlit(string name, Color color)
+        {
+            var mat = Loc01Materials.Plain(name, color, 0f);
+            mat.shader = Shader.Find("Universal Render Pipeline/Unlit");
+            mat.SetColor("_BaseColor", color);
+            UnityEditor.EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>Depois que o berço sai: papelão dobrado no chão e uma caixa vazia no canto.</summary>
+        static Transform BuildLeftovers(Transform upper, Loc01Materials m)
+        {
+            var g = Loc01Util.Group(CribStuffName, upper);
+            var e = EmptyBox;
+            Loc01Util.Box("CaixaVazia", g, new Vector3(e.center.x, Y0 + 0.14f, e.center.y), new Vector3(e.width, 0.28f, e.height), m.Cardboard, true);
+            Loc01Util.Box("Papelao", g, new Vector3(e.center.x - 0.45f, Y0 + 0.012f, e.center.y), new Vector3(0.5f, 0.012f, 0.34f), m.Cardboard, false, false);
+            return g;
+        }
+
+        /// <summary>Cena 7: caixas fechadas, luz fria e a imagem sem cor (Volume próprio, só enquanto este grupo está ligado).</summary>
+        static Transform BuildCold(Transform upper, Loc01Materials m, Rect r)
+        {
+            var g = Loc01Util.Group(ColdName, upper);
+            Vector3[] spots = { new Vector3(r.xMax - 0.3f, 0.18f, r.yMin + 0.3f), new Vector3(r.xMax - 0.3f, 0.5f, r.yMin + 0.3f), new Vector3(r.xMax - 0.28f, 0.18f, r.center.y) };
+            foreach (var spot in spots)
             {
-                var fold = Loc01Util.Box("Dobra", g, new Vector3((float)(rnd.NextDouble() - 0.5) * 2.6f, 0.02f, (float)(rnd.NextDouble() - 0.5) * 1.8f), new Vector3(0.5f + (float)rnd.NextDouble() * 0.6f, 0.03f, 0.08f), m.Tarp, false, false);
-                fold.transform.localRotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 180f, 0f);
+                var at = spot + Vector3.up * Y0;
+                Loc01Util.Box("CaixaFechada", g, at, new Vector3(0.42f, 0.32f, 0.46f), m.Cardboard, true);
+                Loc01Util.Box("Fita", g, at + Vector3.up * 0.162f, new Vector3(0.07f, 0.004f, 0.46f), m.Tape, false, false);
             }
+            Loc01BedroomBuilder.AddLamp(g, "LuzFria", new Vector3(r.center.x, Y0 + 2f, r.center.y), new Color(0.62f, 0.72f, 0.9f), 1.2f, 4f, false);
+            var volume = g.gameObject.AddComponent<UnityEngine.Rendering.Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f;
+            volume.sharedProfile = ColdProfile();
+            return g;
         }
 
-        /// <summary>Parede norte pintada só até a metade (amarelo) com fita crepe na borda e uma faixa azul de teste.</summary>
-        static void BuildHalfPaintedWall(Transform room, Loc01Materials m)
+        static UnityEngine.Rendering.VolumeProfile ColdProfile()
         {
-            var g = Loc01Util.Group("ParedePintada", room);
-            Loc01Util.Box("TintaAmarela", g, new Vector3(-3.0f, Y0 + 0.85f, 4.585f), new Vector3(2.8f, 1.7f, 0.02f), m.PaintYellow, false, false);
-            Loc01Util.Box("TintaAmarelaAlta", g, new Vector3(-3.6f, Y0 + 1.55f, 4.585f), new Vector3(1.6f, 0.8f, 0.02f), m.PaintYellow, false, false);
-            Loc01Util.Box("FitaCrepe", g, new Vector3(-1.58f, Y0 + 0.85f, 4.575f), new Vector3(0.05f, 1.7f, 0.01f), m.Tape, false, false);
-            Loc01Util.Box("TesteAzul", g, new Vector3(0.1f, Y0 + 1.1f, 4.585f), new Vector3(0.5f, 0.3f, 0.02f), m.PaintBlue, false, false);
-            // Parede da divisória (lado do quarto): tinta até onde a divisória visível alcança
-            Loc01Util.Box("TintaDivisoria", g, new Vector3(-4.52f, Y0 + 0.5f, 2.6f), new Vector3(0.02f, 1.0f, 2.0f), m.PaintYellow, false, false);
-        }
-
-        static void BuildPaintStuff(Transform room, Loc01Materials m)
-        {
-            // Latas de tinta em cima da lona
-            for (int i = 0; i < 3; i++)
-            {
-                var can = P.At(room, "LataTinta", -2.6f + i * 0.3f, Y0, 3.7f + (i % 2) * 0.25f);
-                P.Cyl(can, "Corpo", 0f, 0.11f, 0f, 0.1f, 0.22f, m.DarkMetal);
-                P.Cyl(can, "Tinta", 0f, 0.221f, 0f, 0.085f, 0.004f, i == 1 ? m.PaintBlue : m.PaintYellow);
-                P.Solid(can, 0f, 0.11f, 0f, 0.2f, 0.22f, 0.2f);
-            }
-            Loc01Props.Place("wooden_bucket_01", room, "BaldeTinta", new Vector3(-3.3f, Y0, 3.4f), 0f, 0.33f, true);
-            // Bandeja e rolo de tinta
-            var tray = P.At(room, "BandejaTinta", -1.2f, Y0 + 0.016f, 4.1f, 20f);
-            Loc01Util.Box("Bandeja", tray, new Vector3(0f, 0.015f, 0f), new Vector3(0.32f, 0.03f, 0.42f), m.White, false, false);
-            Loc01Util.Box("TintaBandeja", tray, new Vector3(0f, 0.032f, 0.04f), new Vector3(0.26f, 0.004f, 0.3f), m.PaintYellow, false, false);
-            var roller = P.At(room, "RoloTinta", -0.6f, Y0 + 0.06f, 3.6f, 70f);
-            P.Cyl(roller, "Rolo", 0f, 0f, 0f, 0.045f, 0.22f, m.PaintYellow).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            Loc01Util.Box("Cabo", roller, new Vector3(0.12f, 0.03f, 0f), new Vector3(0.28f, 0.015f, 0.015f), m.DarkMetal, false, false);
-        }
-
-        /// <summary>Berço desmontado: dois painéis de grades encostados na parede leste, colchão e caixas de papelão.</summary>
-        static void BuildCrib(Transform room, Loc01Materials m)
-        {
-            CribPanel(room, m, "PainelBerco1", new Vector3(1.55f, Y0, 3.7f), 1.3f, 0.9f);
-            CribPanel(room, m, "PainelBerco2", new Vector3(1.55f, Y0, 2.75f), 1.3f, 0.9f);
-            var mattress = Loc01Util.Box("ColchaoBebe", room, new Vector3(0.7f, Y0 + 0.06f, 4.1f), new Vector3(1.2f, 0.12f, 0.65f), m.Sheet, true);
-            mattress.transform.localRotation = Quaternion.Euler(0f, 8f, 0f);
-            Loc01Util.Box("CaixaBerco", room, new Vector3(0.9f, Y0 + 0.2f, 1.95f), new Vector3(1.3f, 0.4f, 0.6f), m.Cardboard, true);
-            Loc01Util.Box("FitaCaixa", room, new Vector3(0.9f, Y0 + 0.401f, 1.95f), new Vector3(1.3f, 0.004f, 0.08f), m.Tape, false, false);
-            Loc01Props.Place("cardboard_box_01", room, "CaixaMenor1", new Vector3(-0.3f, Y0, 1.95f), 10f, 0.4f, true);
-            Loc01Props.Place("cardboard_box_01", room, "CaixaMenor2", new Vector3(-0.3f, Y0 + 0.4f, 1.95f), -6f, 0.4f);
-        }
-
-        /// <summary>Bichinho de pelúcia no colchão, móbile preso no painel do berço, rolo e tira de papel de parede, manual de montagem.</summary>
-        static void BuildExtras(Transform room, Loc01Materials m)
-        {
-            var fur = Loc01Materials.Plain("M_Loc01_Pelucia", new Color(0.72f, 0.52f, 0.3f), 0.05f);
-            var teddy = P.At(room, "BichinhoDePelucia", 0.55f, Y0 + 0.12f, 4.1f, 200f);
-            Ball(teddy, "Corpo", new Vector3(0f, 0.1f, 0f), 0.1f, fur);
-            Ball(teddy, "Cabeca", new Vector3(0f, 0.25f, 0f), 0.075f, fur);
-            Ball(teddy, "OrelhaE", new Vector3(-0.06f, 0.31f, 0f), 0.03f, fur);
-            Ball(teddy, "OrelhaD", new Vector3(0.06f, 0.31f, 0f), 0.03f, fur);
-            Ball(teddy, "Focinho", new Vector3(0f, 0.24f, 0.06f), 0.03f, m.Sheet);
-            // Móbile: haste presa no topo do painel (inclinado) com um braço e 4 figuras penduradas por fios
-            var mob = P.At(room, "MobileBebe", 1.43f, Y0 + 0.88f, 3.7f);
-            Loc01Util.Box("Haste", mob, new Vector3(0f, 0.3f, 0f), new Vector3(0.025f, 0.6f, 0.025f), m.WoodLight, false, false);
-            Loc01Util.Box("Braco", mob, new Vector3(-0.2f, 0.6f, 0f), new Vector3(0.4f, 0.022f, 0.022f), m.WoodLight, false, false);
-            var colors = new[] { new Color(0.95f, 0.8f, 0.3f), new Color(0.5f, 0.7f, 0.9f), new Color(0.95f, 0.95f, 0.9f), new Color(0.9f, 0.55f, 0.6f) };
-            for (int i = 0; i < 4; i++)
-            {
-                float x = -0.08f - i * 0.1f, drop = 0.14f + (i % 2) * 0.07f;
-                Loc01Util.Box("Fio", mob, new Vector3(x, 0.6f - drop / 2f, 0f), new Vector3(0.004f, drop, 0.004f), m.Black, false, false);
-                Ball(mob, "Figura", new Vector3(x, 0.6f - drop - 0.03f, 0f), 0.035f, Loc01Materials.Plain("M_Loc01_Mobile" + i, colors[i], 0.2f));
-            }
-            // Papel de parede: rolo deitado e uma tira desenrolada
-            var roll = P.Cyl(room, "RoloPapelDeParede", -0.7f, Y0 + 0.11f, -2.55f, 0.11f, 0.55f, m.Blanket);
-            roll.transform.localRotation = Quaternion.Euler(0f, 25f, 90f);
-            var strip = Loc01Util.Box("TiraPapelDeParede", room, new Vector3(-0.75f, Y0 + 0.02f, 2.15f), new Vector3(0.5f, 0.004f, 0.8f), m.Blanket, false, false);
-            strip.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-            Loc01Util.Box("ManualBerco", room, new Vector3(0.7f, Y0 + 0.403f, 1.95f), new Vector3(0.28f, 0.004f, 0.2f), m.White, false, false).transform.localRotation = Quaternion.Euler(0f, 15f, 0f);
-        }
-
-        static void Ball(Transform parent, string name, Vector3 pos, float radius, Material mat)
-        {
-            var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            s.name = name;
-            Object.DestroyImmediate(s.GetComponent<Collider>());
-            s.transform.SetParent(parent, false);
-            s.transform.localPosition = pos;
-            s.transform.localScale = Vector3.one * radius * 2f;
-            s.GetComponent<MeshRenderer>().sharedMaterial = mat;
-        }
-
-        /// <summary>Painel de grades (moldura + barras verticais), inclinado contra a parede leste.</summary>
-        static void CribPanel(Transform room, Loc01Materials m, string name, Vector3 pos, float width, float height)
-        {
-            var g = P.At(room, name, pos.x, pos.y, pos.z, 90f);
-            g.localRotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(-9f, 0f, 0f);
-            Loc01Util.Box("Base", g, new Vector3(0f, 0.04f, 0f), new Vector3(width, 0.06f, 0.04f), m.WoodLight, false);
-            Loc01Util.Box("Topo", g, new Vector3(0f, height, 0f), new Vector3(width, 0.06f, 0.04f), m.WoodLight, false);
-            for (int i = 0; i <= 12; i++)
-                Loc01Util.Box("Barra", g, new Vector3(-width / 2f + 0.03f + i * (width - 0.06f) / 12f, height / 2f, 0f), new Vector3(0.025f, height, 0.025f), m.WoodLight, false);
-            P.Solid(g, 0f, height / 2f, 0f, width, height, 0.08f);
+            var profile = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(ColdProfilePath);
+            if (profile != null) return profile; // criado uma vez: recriar trocaria os IDs a cada montagem
+            profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            UnityEditor.AssetDatabase.CreateAsset(profile, ColdProfilePath);
+            var grading = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>();
+            grading.name = "ColorAdjustments";
+            grading.saturation.Override(ProfileSaturation);
+            grading.postExposure.Override(-0.2f);
+            grading.colorFilter.Override(new Color(0.82f, 0.9f, 1f));
+            var balance = profile.Add<UnityEngine.Rendering.Universal.WhiteBalance>();
+            balance.name = "WhiteBalance";
+            balance.temperature.Override(-28f);
+            UnityEditor.AssetDatabase.AddObjectToAsset(grading, profile);
+            UnityEditor.AssetDatabase.AddObjectToAsset(balance, profile);
+            UnityEditor.EditorUtility.SetDirty(profile);
+            UnityEditor.AssetDatabase.SaveAssets();
+            return profile;
         }
     }
 }

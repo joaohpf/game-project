@@ -57,7 +57,7 @@ namespace Game.Editor
         // corredor no meio (x); ao norte o quarto do casal e o do bebê, ao sul o banheiro e o escritório; hall da escada a noroeste
         public const float CorridorSouthZ = -0.71f, CorridorNorthZ = 0.51f; // eixos das divisórias com as portas
         public const float LandingWallX = -6.64f;   // divisória junto do vão da escada (banheiro)
-        public const float BathStudyX = -3.76f, BedroomWestX = -5.54f, NurseryWestX = -1.55f;
+        public const float BathStudyX = -3.76f, BedroomWestX = -5.54f, NurseryWestX = -0.8f;
         public const float BedroomDoorX = -2.15f, NurseryDoorX = 0.1f, BathroomDoorX = -4.6f, StudyDoorX = -2.75f;
         const float Half = PartitionThickness / 2f;
         // cômodos pelas faces internas (Rect: x e y = z)

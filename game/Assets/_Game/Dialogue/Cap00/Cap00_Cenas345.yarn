@@ -1,0 +1,55 @@
+// Prólogo, cenas 3, 4 e 5 (docs/roteiro/historia-completa.pdf). Texto EXATO do roteiro; rubricas em #rubrica:.
+// #emenda: a fala passa sozinha para a próxima ("Garganta." e "Dente." são ao mesmo tempo e a caixa mostra uma por vez).
+// Comandos: largar_cerveja (PrologueDirector); abraco_coletivo, linguica_pega_fogo, escurecer, clarear (ChapterDirector).
+
+title: Cap00_Cena03_Quintal
+---
+<<largar_cerveja>>
+GUSTAVO: Olha ele! Achei que tinha ido morar na geladeira.
+PATY: Deixa o homem, Gu. Cê tá queimando a linguiça.
+GUSTAVO: Não tá queimada, tá selada.
+LÉO: Tá preta.
+GUSTAVO: O Léo trouxe pão de forma pro churrasco e quer opinar. Daniel, pega o gelo lá.
+===
+
+title: Cap00_Cena03_Volta
+---
+PATY: Só um golinho, Bruna, vai.
+BRUNA: Não posso. Antibiótico.
+PATY: Pra quê?
+BRUNA: ...Garganta. #emenda
+DANIEL: Dente. #rubrica:ao_mesmo_tempo
+PATY: Garganta do dente?
+BRUNA: Amor, vem comigo lá em cima. Agora.
+===
+
+title: Cap00_Cena04_Quarto
+---
+BRUNA: Tô com medo.
+DANIEL: De contar?
+BRUNA: De tudo. E se eu for péssima nisso?
+DANIEL: Aí somos dois. A criança que lute.
+BRUNA: Idiota. Promete que vai estar junto? #rubrica:rindo
+DANIEL: Prometo. Atendo até no primeiro toque.
+BRUNA: Cê nunca atende no primeiro toque.
+===
+
+title: Cap00_Cena05_Anuncio
+---
+DANIEL: Gente, chega aqui. A gente precisa revelar uma coisa.
+GUSTAVO: Vocês vão me pedir dinheiro.
+===
+
+title: Cap00_Cena05_Revelacao
+---
+GUSTAVO: É um termômetro?
+PATY: É um teste, sua anta! #rubrica:já_chorando
+BRUNA: A gente tá grávido!
+GUSTAVO: Mentira. O Daniel vai ser pai?!
+LÉO: Coitada da criança.
+<<abraco_coletivo>>
+<<linguica_pega_fogo>>
+<<wait 1.2>>
+PATY: GUSTAVO, A CARNE!
+<<escurecer>>
+===

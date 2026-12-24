@@ -85,7 +85,7 @@ namespace Game.Examine
 
         void Show(Transform source, Vector3 baseEuler, float startYaw, float startPitch, bool rotatable, Vector2 center, float height, float width)
         {
-            Close();
+            DiscardObject(); // a vinheta fica como está: trocar de objeto não pisca a tela
             _center = center; _height = height; _width = width;
             _pivot = new GameObject("ExamePivo").transform;
             _pivot.SetParent(transform, false);
@@ -147,12 +147,17 @@ namespace Game.Examine
             else DestroyImmediate(go); // nos testes do EditMode
         }
 
+        void DiscardObject()
+        {
+            if (_pivot != null) Discard(_pivot.gameObject);
+            _pivot = null; _object = null;
+        }
+
         public void SetRotatable(bool on) => Rotatable = on;
 
         public void Close()
         {
-            if (_pivot != null) Discard(_pivot.gameObject);
-            _pivot = null; _object = null;
+            DiscardObject();
             _fadeIn = false;
             Rotatable = false;
             _joltTime = -1f;

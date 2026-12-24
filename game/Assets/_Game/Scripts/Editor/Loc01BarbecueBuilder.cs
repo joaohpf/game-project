@@ -49,6 +49,7 @@ namespace Game.Editor
             BuildCoals(g, y);
             BuildGrate(g, y);
             BuildSkewers(g, y);
+            BuildBurnMarks(g);
             BuildSmokeAndLight(g, y);
         }
 
@@ -169,9 +170,29 @@ namespace Game.Editor
             }
         }
 
+        /// <summary>Marcas da grelha nas linguiças e uma delas esquecida no fogo, quase preta.</summary>
+        static void BuildBurnMarks(Transform g)
+        {
+            var burnt = Loc01Materials.Plain("M_Quintal_Queimado", new Color(0.07f, 0.035f, 0.02f), 0.25f);
+            var charred = Loc01Materials.Single("M_Quintal_LinguicaQueimada", "linguica.png", new Color(0.3f, 0.2f, 0.16f), 0.5f, 0.3f);
+            g.Find("Linguica3").GetComponent<MeshRenderer>().sharedMaterial = charred;
+            var marks = Loc01Util.Group("MarcasDeQueimado", g);
+            for (int i = 1; i <= 5; i++)
+            {
+                var sausage = g.Find("Linguica" + i);
+                var along = sausage.localRotation * Vector3.up;
+                for (int k = -1; k <= 1; k++)
+                {
+                    var mark = Loc01Util.Box("Marca", marks, sausage.localPosition + along * (0.055f * k) + Vector3.up * 0.0206f,
+                        new Vector3(0.012f, 0.002f, 0.028f), burnt, false, false);
+                    mark.transform.localRotation = Quaternion.Euler(0f, sausage.localEulerAngles.y + 28f, 0f);
+                }
+            }
+        }
+
         static void BuildSmokeAndLight(Transform g, Loc01YardMaterials y)
         {
-            Smoke(g, y, "Fumaca", P.G(0f, 1.4f, 0f), 30, 7f, new Vector2(0.5f, 0.85f), new Vector2(0.7f, 1.3f), 0.22f, new Vector3(0.9f, 0.3f, 0.1f));
+            Smoke(g, y, "Fumaca", P.G(0f, 1.4f, 0f), 38, 7f, new Vector2(0.55f, 0.95f), new Vector2(0.7f, 1.3f), 0.28f, new Vector3(0.9f, 0.3f, 0.1f));
             Smoke(g, y, "FumacaLeve", P.G(0f, 1.35f, 0.3f), 12, 4.5f, new Vector2(0.25f, 0.5f), new Vector2(0.5f, 0.9f), 0.1f, new Vector3(1.0f, 0.3f, 0.04f));
             var light = Loc01LightingBuilder.AddLight(g, EmberLightName, LightType.Point, Vector3.zero, Quaternion.identity, new Color(1f, 0.45f, 0.12f), 6f, 5f, 0f, true, UnityEngine.Rendering.Universal.UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow);
             light.transform.localPosition = P.G(0f, 1.3f, 0.25f);
@@ -212,7 +233,7 @@ namespace Game.Editor
             spin.z = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
             var noise = ps.noise;
             noise.enabled = true;
-            noise.strength = 0.35f;
+            noise.strength = 0.45f;
             noise.frequency = 0.35f;
             var color = ps.colorOverLifetime;
             color.enabled = true;

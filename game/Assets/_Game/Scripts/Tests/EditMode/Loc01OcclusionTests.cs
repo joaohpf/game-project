@@ -45,6 +45,21 @@ namespace Game.Tests.EditMode
             }
         }
 
+        /// <summary>Regressão: desligar o fader deixava a porta que tinha sumido invisível para sempre.</summary>
+        [Test]
+        public void desligar_o_fader_devolve_a_porta_que_sumiu()
+        {
+            var doors = Find(Loc01DoorBuilder.BedroomDoorName).GetComponentsInChildren<MeshRenderer>(true);
+            Toggle().SetLevel(HouseLevel.Upper);
+            WithDanielAt(new Vector3(Loc01Plan.BedroomDoorX - 0.3f, Loc01Util.UpperFloorY, 0.95f), (fader, cam) =>
+            {
+                Assert.IsTrue(doors.Any(r => r.forceRenderingOff), "A porta some com o Daniel atrás dela");
+                // fora do Play o Unity não chama OnDisable sozinho
+                typeof(OcclusionFader).GetMethod("OnDisable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(fader, null);
+                Assert.IsFalse(doors.Any(r => r.forceRenderingOff));
+            });
+        }
+
         static Bounds FridgeBounds()
         {
             var rs = Find(Loc01KitchenBuilder.FridgeName).GetComponentsInChildren<MeshRenderer>();
